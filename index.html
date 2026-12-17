@@ -1,0 +1,2820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoLanka Travels — Discover the Pearl of the Indian Ocean</title>
+  <meta
+    name="description"
+    content="GoLanka Travels: Premium Sri Lankan travel experiences, private journeys, and authentic tours. Classic route: Katunayake, Sigiriya, Kandy, Nuwara Eliya, Yala, Galle, Bentota, Colombo."
+  />
+
+  <!-- Crisp Modern Editorial Fonts matching reference layout -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: { DEFAULT: '#0b1f1a', 2: '#12302a', 3: '#1b4339' },
+            ocean: { DEFAULT: '#0e7c86', light: '#16a3ae' },
+            sand: { DEFAULT: '#f8f5ef', 2: '#efe9dd' },
+            gold: { DEFAULT: '#e9b949', light: '#f4d27a', dark: '#c99a2e' },
+            ink: '#12201c'
+          },
+          fontFamily: {
+            display: ['Montserrat', 'Inter', 'sans-serif'],
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="./css/styles.css" />
+
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script crossorigin src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.26.2/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js"></script>
+</head>
+<body class="bg-forest text-white antialiased selection:bg-gold selection:text-ink">
+  <div id="root"></div>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/icons.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+    const DATA = window.GOLANKA_DATA;
+
+    const calcRoadKm = (a, b) => {
+      if (!a?.lat || !b?.lat) return 90;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const s =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+      const straightKm = 2 * 6371 * Math.asin(Math.sqrt(s));
+      return Math.max(25, Math.round(straightKm * 1.32));
+    };
+
+    const buildGoogleMapsDirUrl = (nodes) => {
+      if (!nodes || nodes.length === 0) return "https://www.google.com/maps/place/Sri+Lanka";
+      if (nodes.length === 1) {
+        const q = nodes[0].googleQuery || `${nodes[0].shortName || nodes[0].name}, Sri Lanka`;
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+      }
+      const origin = encodeURIComponent(nodes[0].googleQuery || `${nodes[0].shortName || nodes[0].name}, Sri Lanka`);
+      const destination = encodeURIComponent(
+        nodes[nodes.length - 1].googleQuery || `${nodes[nodes.length - 1].shortName || nodes[nodes.length - 1].name}, Sri Lanka`
+      );
+      const waypoints = nodes
+        .slice(1, -1)
+        .map((n) => encodeURIComponent(n.googleQuery || `${n.shortName || n.name}, Sri Lanka`))
+        .join("|");
+      return `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${destination}${
+        waypoints ? `&waypoints=${waypoints}` : ""
+      }&travelmode=driving`;
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Icons                                                               */
+    /* ------------------------------------------------------------------ */
+    const I = {
+      arrow: (c = "w-4 h-4") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <polyline points="14 6 20 12 14 18" />
+        </svg>
+      ),
+      search: (c = "w-4 h-4") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="11" cy="11" r="7" />
+          <line x1="21" y1="21" x2="16.5" y2="16.5" />
+        </svg>
+      ),
+      clock: (c = "w-3.5 h-3.5") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="12" cy="12" r="9" />
+          <polyline points="12 7 12 12 15 14" />
+        </svg>
+      ),
+      pin: (c = "w-3.5 h-3.5") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+      ),
+      car: (c = "w-3.5 h-3.5") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 17h14M5 17a2 2 0 1 1-4 0v-4l2-6h18l2 6v4a2 2 0 1 1-4 0" />
+          <circle cx="7" cy="17" r="2" />
+          <circle cx="17" cy="17" r="2" />
+        </svg>
+      ),
+      check: (c = "w-4 h-4") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+      ),
+      star: (c = "w-4 h-4") => (
+        <svg className={c} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z" />
+        </svg>
+      ),
+      shield: (c = "w-6 h-6") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+          <polyline points="9 12 11 14 15 10" />
+        </svg>
+      ),
+      steering: (c = "w-6 h-6") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="2.5" />
+          <path d="M3.5 10.5h6M14.5 10.5h6M12 14.5V21" />
+        </svg>
+      ),
+      chat: (c = "w-6 h-6") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z" />
+        </svg>
+      ),
+      sliders: (c = "w-6 h-6") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <line x1="4" y1="6" x2="20" y2="6" />
+          <line x1="4" y1="12" x2="20" y2="12" />
+          <line x1="4" y1="18" x2="20" y2="18" />
+          <circle cx="9" cy="6" r="2" fill="currentColor" />
+          <circle cx="15" cy="12" r="2" fill="currentColor" />
+          <circle cx="7" cy="18" r="2" fill="currentColor" />
+        </svg>
+      ),
+      heart: (c = "w-6 h-6") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" />
+        </svg>
+      ),
+      family: (c = "w-6 h-6") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="7" cy="5" r="2.5" />
+          <circle cx="17" cy="5" r="2.5" />
+          <circle cx="12" cy="11" r="2" />
+          <path d="M3 21v-6a4 4 0 0 1 8 0M13 21v-6a4 4 0 0 1 8 0M10 21v-3a2 2 0 0 1 4 0v3" />
+        </svg>
+      ),
+      user: (c = "w-6 h-6") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21a8 8 0 0 1 16 0" />
+        </svg>
+      ),
+      mountain: (c = "w-6 h-6") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 20l7-12 4 6 3-4 6 10z" />
+          <path d="M7.5 10.5l1.5 1.5 1.5-1.5" />
+        </svg>
+      ),
+      close: (c = "w-5 h-5") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      ),
+      menu: (c = "w-6 h-6") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      ),
+      linkedin: (c = "w-3.5 h-3.5") => (
+        <svg className={c} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
+        </svg>
+      ),
+      instagram: (c = "w-3.5 h-3.5") => (
+        <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <rect x="3" y="3" width="18" height="18" rx="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
+        </svg>
+      ),
+      youtube: (c = "w-3.5 h-3.5") => (
+        <svg className={c} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.8 15.1V8.9L15.6 12z" />
+        </svg>
+      ),
+      facebook: (c = "w-3.5 h-3.5") => (
+        <svg className={c} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M14 8V6.5c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.1 15.7 2 14.6 2 12.2 2 10.6 3.4 10.6 6.1V8H8v3.3h2.6V22H14V11.3h2.7L17 8h-3z" />
+        </svg>
+      ),
+      whatsapp: (c = "w-4 h-4") => (
+        <svg className={c} viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.3 0 .5l-.4.6-.3.4c-.1.1-.2.3 0 .5.1.3.6 1.1 1.4 1.8 1 .9 1.8 1.1 2 1.3.3.1.4.1.6-.1l.8-1c.2-.2.4-.2.6-.1l1.9.9c.3.1.4.2.5.3.1.2.1.8-.2 1.5z" />
+        </svg>
+      )
+    };
+
+    const scrollToId = (id) => {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: "smooth" });
+    };
+
+    const SOCIALS = [
+      { key: "instagram", label: "Instagram", href: DATA.brand.instagram },
+      { key: "facebook", label: "Facebook", href: DATA.brand.facebook },
+      { key: "whatsapp", label: "WhatsApp", href: `https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}` }
+    ];
+
+    /* ------------------------------------------------------------------ */
+    /* Brand Logo                                                          */
+    /* ------------------------------------------------------------------ */
+    const Logo = () => (
+      <a href="#top" className="inline-flex items-center group focus:outline-none">
+        <span className="font-display font-semibold tracking-[0.12em] text-sm sm:text-base uppercase text-white">
+          GOLANKA <span className="text-gold-light">TRAVELS</span>
+        </span>
+      </a>
+    );
+
+    /* ------------------------------------------------------------------ */
+    /* Minimalist Reference-Style Navbar                                   */
+    /* ------------------------------------------------------------------ */
+    const Navbar = ({ currency, setCurrency }) => {
+      const [scrolled, setScrolled] = useState(false);
+      const [open, setOpen] = useState(false);
+
+      useEffect(() => {
+        const onScroll = () => setScrolled(window.scrollY > 40);
+        window.addEventListener("scroll", onScroll, { passive: true });
+        return () => window.removeEventListener("scroll", onScroll);
+      }, []);
+
+      const links = [
+        ["EXPERIENCES", "experiences"],
+        ["ROUTE", "route"],
+        ["PLAN TRIP", "planner"],
+        ["TOURS", "tours"],
+        ["PACKAGES", "packages"],
+        ["REVIEWS", "reviews"],
+        ["CONTACT", "contact"]
+      ];
+
+      return (
+        <header
+          className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
+            scrolled ? "glass-dark py-3 shadow-xl" : "py-4 sm:py-7"
+          }`}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-14 flex items-center justify-between gap-3">
+            <Logo />
+
+            {/* Clean uppercase navigation matching reference */}
+            <nav className="hidden lg:flex items-center gap-7 xl:gap-8 pt-0.5 text-[12px] font-medium tracking-[0.12em] uppercase text-white/95">
+              {links.map(([label, id]) => (
+                <a
+                  key={label}
+                  href={`#${id}`}
+                  className="hover:text-gold-light transition-colors whitespace-nowrap"
+                >
+                  {label}
+                </a>
+              ))}
+              <select
+                aria-label="Currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="bg-white/10 border border-white/25 rounded-full text-[11px] font-semibold px-2.5 py-1 focus:outline-none cursor-pointer hover:bg-white/20 transition-colors"
+              >
+                {Object.keys(DATA.currencies).map((c) => (
+                  <option key={c} value={c} className="text-ink">
+                    {DATA.currencies[c].symbol} {c}
+                  </option>
+                ))}
+              </select>
+            </nav>
+
+            {/* Mobile Hamburger matching phone screenshot */}
+            <div className="flex lg:hidden items-center gap-2.5">
+              <select
+                aria-label="Currency"
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value)}
+                className="bg-white/15 border border-white/25 rounded-full text-[11px] font-semibold px-2.5 py-1 focus:outline-none"
+              >
+                {Object.keys(DATA.currencies).map((c) => (
+                  <option key={c} value={c} className="text-ink">
+                    {DATA.currencies[c].symbol} {c}
+                  </option>
+                ))}
+              </select>
+              <button
+                onClick={() => setOpen(!open)}
+                className="p-1.5 text-white hover:text-gold-light transition-colors"
+                aria-label="Toggle Menu"
+              >
+                {open ? I.close("w-6 h-6") : I.menu("w-7 h-7")}
+              </button>
+            </div>
+          </div>
+
+          {open && (
+            <div className="lg:hidden mx-4 mt-2.5 glass-dark rounded-2xl p-3 space-y-1 shadow-2xl border border-white/15">
+              {links.map(([label, id]) => (
+                <a
+                  key={label}
+                  href={`#${id}`}
+                  onClick={() => setOpen(false)}
+                  className="block px-4 py-3 rounded-xl text-xs tracking-widest font-semibold hover:bg-white/10 active:bg-white/15"
+                >
+                  {label}
+                </a>
+              ))}
+              <a
+                href="#planner"
+                onClick={() => setOpen(false)}
+                className="block text-center mt-2 px-4 py-3 rounded-xl bg-gold text-ink text-xs tracking-widest font-display font-bold uppercase"
+              >
+                ✦ Build Custom Route
+              </a>
+            </div>
+          )}
+        </header>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Hero Section                                                        */
+    /* ------------------------------------------------------------------ */
+    const Hero = () => {
+      return (
+        <section id="top" className="relative min-h-[100svh] flex flex-col justify-end lg:justify-center overflow-hidden">
+          {/* Full-Bleed Coastal Aerial Background */}
+          <img
+            src="./assets/images/hero.jpg"
+            alt="Aerial view of Sri Lanka's tropical coast and turquoise Indian Ocean"
+            className="absolute inset-0 w-full h-full object-cover animate-drift"
+          />
+          {/* Subtle natural contrast scrim preserving bright aerial feel */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#091c15]/80 via-[#091c15]/45 to-black/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0b1f1a]/88 via-transparent to-[#091c15]/35" />
+
+          {/* Main Hero Container */}
+          <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-14 pt-24 pb-8 sm:pb-14 lg:pt-36 lg:pb-16">
+            <div className="max-w-2xl lg:pl-6 xl:pl-10 pb-2 lg:pb-8">
+              <p className="fade-up text-[10.5px] sm:text-xs uppercase tracking-[0.22em] sm:tracking-[0.28em] text-gold-light font-semibold mb-2.5 sm:mb-3">
+                GoLanka Travels · Private Journeys · Authentic Experiences
+              </p>
+
+              <h1 className="fade-up delay-1 font-display font-bold text-[30px] sm:text-5xl lg:text-[58px] leading-[1.08] tracking-tight text-white drop-shadow-sm">
+                Discover the Pearl of the Indian Ocean
+              </h1>
+
+              <p className="fade-up delay-2 mt-3.5 sm:mt-5 text-[13.5px] sm:text-[16px] text-white/90 max-w-xl leading-relaxed font-normal drop-shadow-sm">
+                Endless beaches, timeless ruins, welcoming people, wild elephants, rolling surf, misty tea hills, fun trains and flavorful food make Sri Lanka irresistible. Travel the classic route from Katunayake through Sigiriya, Kandy, Nuwara Eliya, Yala, Galle, Bentota &amp; Colombo.
+              </p>
+
+              {/* EXPLORE Button + Custom Route Planner Button + Mobile Inline Social Icons */}
+              <div className="fade-up delay-3 mt-6 sm:mt-8 space-y-4 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
+                <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-4">
+                  <button
+                    onClick={() => scrollToId("route")}
+                    className="bg-white text-[#12201c] font-display font-semibold text-[11.5px] sm:text-[13px] uppercase tracking-[0.1em] sm:tracking-[0.12em] px-4 sm:pl-6 sm:pr-5 py-3.5 rounded-full inline-flex items-center justify-center gap-2.5 sm:gap-5 shadow-xl hover:bg-gold-light transition-colors active:scale-95"
+                  >
+                    <span>EXPLORE</span>
+                    {I.arrow("w-4 h-4")}
+                  </button>
+
+                  <button
+                    onClick={() => scrollToId("planner")}
+                    className="glass-card text-white font-display font-semibold text-[11.5px] sm:text-[13px] uppercase tracking-[0.06em] sm:tracking-[0.1em] px-3.5 sm:px-5 py-3.5 rounded-full inline-flex items-center justify-center gap-2 hover:bg-white/30 transition-colors active:scale-95 whitespace-nowrap"
+                  >
+                    <span>Plan Route</span>
+                  </button>
+                </div>
+
+                {/* Mobile-only horizontal social circles */}
+                <div className="flex lg:hidden items-center gap-2.5">
+                  {SOCIALS.map((s) => (
+                    <a
+                      key={s.key}
+                      href={s.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={s.label}
+                      className="w-9 h-9 rounded-full bg-white/20 backdrop-blur-md border border-white/40 text-white flex items-center justify-center hover:bg-white hover:text-ink transition-colors"
+                    >
+                      {I[s.key]("w-4 h-4")}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Desktop Bottom-Left Vertical Social Column */}
+            <div className="hidden lg:flex items-end gap-4 mt-4 lg:mt-6">
+              <div className="flex flex-col items-center gap-3">
+                {SOCIALS.map((s) => (
+                  <a
+                    key={s.key}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={s.label}
+                    className="w-8 h-8 rounded-full bg-white/15 backdrop-blur-sm border border-white/45 text-white flex items-center justify-center hover:bg-white hover:text-ink transition-all"
+                  >
+                    {I[s.key]("w-3.5 h-3.5")}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Trust Strip                                                         */
+    /* ------------------------------------------------------------------ */
+    const TrustStrip = () => {
+      const items = [
+        { icon: "shield", title: "Licensed local experts", text: "Registered Sri Lankan tour operator" },
+        { icon: "steering", title: "Private chauffeur guide", text: "English-speaking, friendly & safe" },
+        { icon: "chat", title: "24/7 support", text: "WhatsApp help throughout your trip" },
+        { icon: "sliders", title: "100% tailor-made", text: "Your dates, your pace, your hotels" }
+      ];
+      return (
+        <section className="bg-sand text-ink">
+          <div className="max-w-7xl mx-auto px-5 lg:px-10 py-10 grid grid-cols-2 lg:grid-cols-5 gap-6 items-center">
+            <div className="col-span-2 lg:col-span-1 flex items-center gap-3">
+              <div className="font-display text-4xl font-bold">4.9</div>
+              <div>
+                <div className="flex text-gold">{[0, 1, 2, 3, 4].map((i) => <span key={i}>{I.star("w-4 h-4")}</span>)}</div>
+                <p className="text-xs text-ink/60 mt-0.5">Rated by 500+ travellers</p>
+              </div>
+            </div>
+            {items.map((it) => (
+              <div key={it.title} className="flex items-start gap-3">
+                <span className="text-ocean shrink-0">{I[it.icon]("w-7 h-7")}</span>
+                <div>
+                  <p className="font-display font-semibold text-sm">{it.title}</p>
+                  <p className="text-xs text-ink/60 mt-0.5">{it.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Google Maps Embed Box (Google Maps Only)                            */
+    /* ------------------------------------------------------------------ */
+    const GoogleMapBox = ({
+      focusPlace,
+      heightClass = "h-[420px] sm:h-[470px]",
+      subtitle = "Google Maps"
+    }) => {
+      const googleQuery = focusPlace
+        ? focusPlace.googleQuery || `${focusPlace.shortName || focusPlace.name}, Sri Lanka`
+        : "Sri Lanka";
+      const googleEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
+        googleQuery
+      )}&z=7&output=embed`;
+
+      return (
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 text-[11px] text-white/65 px-1">
+            <span className="truncate">
+              Showing: <strong className="text-gold-light font-semibold">{focusPlace ? focusPlace.shortName || focusPlace.name : "Sri Lanka"}</strong>
+            </span>
+            <span>{subtitle}</span>
+          </div>
+          <div className={`relative w-full ${heightClass} rounded-2xl overflow-hidden border border-white/15 bg-forest-2`}>
+            <iframe
+              key={googleEmbedUrl}
+              title={`Google Maps — ${googleQuery}`}
+              src={googleEmbedUrl}
+              className="w-full h-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
+        </div>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Classic Route Map (Google Maps Only)                                */
+    /* ------------------------------------------------------------------ */
+    const RouteMap = ({ activeIdx }) => {
+      const route = DATA.route;
+      const active = route[activeIdx];
+
+      return (
+        <div className="space-y-3">
+          <GoogleMapBox focusPlace={active} subtitle="Live Google Maps" />
+          <a
+            href={buildGoogleMapsDirUrl(route)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-gold hover:text-ink border border-white/15 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+          >
+            <span>Open Classic 9-Stop Route in Google Maps ↗</span>
+          </a>
+        </div>
+      );
+    };
+
+    const RouteSection = () => {
+      const [activeIdx, setActiveIdx] = useState(1);
+      const route = DATA.route;
+      const active = route[activeIdx];
+      const totalNights = route.reduce((a, s) => a + s.nights, 0);
+
+      return (
+        <section id="route" className="bg-forest py-14 sm:py-28 relative overflow-x-clip">
+          <div className="absolute -top-40 -left-40 w-[480px] h-[480px] rounded-full bg-ocean/10 blur-3xl pointer-events-none" />
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 relative">
+            <div className="grid lg:grid-cols-2 gap-6 items-end mb-10">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-gold font-semibold">Our signature route</p>
+                <h2 className="font-display font-bold text-3xl sm:text-5xl mt-3 leading-tight">
+                  The Classic Sri Lanka Loop
+                </h2>
+              </div>
+              <p className="text-white/75 leading-relaxed lg:pl-10">
+                Katunayake → Sigiriya → Kandy → Nuwara Eliya → Yala → Galle → Bentota → Colombo → Katunayake ({totalNights} nights / 14 days).
+              </p>
+            </div>
+
+            {/* Route stop selector chips */}
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-10">
+              {route.map((s, idx) => (
+                <React.Fragment key={s.id}>
+                  <button
+                    onClick={() => setActiveIdx(idx)}
+                    className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
+                      idx === activeIdx ? "bg-gold text-ink border-gold" : "border-white/20 text-white/85 hover:border-white/50"
+                    }`}
+                  >
+                    {s.name}
+                  </button>
+                  {idx < route.length - 1 && <span className="shrink-0 self-center text-white/30">→</span>}
+                </React.Fragment>
+              ))}
+            </div>
+
+            <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
+              {/* Real Interactive Sri Lanka & Google Map */}
+              <div className="lg:col-span-5 rounded-3xl bg-forest-2/70 border border-white/10 p-4 sm:p-6 flex flex-col justify-between">
+                <RouteMap activeIdx={activeIdx} />
+              </div>
+
+              {/* Active Stop Detail Card */}
+              <div className="lg:col-span-7 flex">
+                <div key={active.id} className="fade-up rounded-3xl overflow-hidden bg-white text-ink shadow-2xl w-full flex flex-col">
+                  <div className="relative h-52 sm:h-72 shrink-0">
+                    <img src={active.image} alt={active.name} className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
+                    <div className="absolute bottom-5 left-6 right-6 text-white flex items-end justify-between gap-4">
+                      <div>
+                        <p className="text-xs uppercase tracking-[0.25em] text-gold-light font-semibold">
+                          {active.days} · {active.label}
+                        </p>
+                        <h3 className="font-display font-bold text-3xl sm:text-4xl mt-1">{active.name}</h3>
+                      </div>
+                      {active.nights > 0 && (
+                        <span className="glass-card text-xs font-semibold px-3 py-1.5 rounded-full shrink-0">
+                          {active.nights} {active.nights === 1 ? "night" : "nights"}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="p-6 sm:p-8 flex-1 flex flex-col justify-between">
+                    <div>
+                      <p className="text-ink/75 leading-relaxed">{active.summary}</p>
+                      <ul className="mt-5 grid sm:grid-cols-2 gap-3">
+                        {active.highlights.map((h) => (
+                          <li key={h} className="flex items-start gap-2.5 text-sm">
+                            <span className="mt-0.5 w-5 h-5 rounded-full bg-ocean/10 text-ocean flex items-center justify-center shrink-0">
+                              {I.check("w-3 h-3")}
+                            </span>
+                            {h}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="mt-6 pt-5 border-t border-ink/10 flex flex-wrap items-center justify-between gap-3">
+                      {active.driveFromPrev ? (
+                        <span className="text-xs text-ink/60 flex items-center gap-2">
+                          {I.car("w-4 h-4 text-ocean")} From {route[activeIdx - 1].name}: {active.driveFromPrev}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-ink/60">Start of your journey</span>
+                      )}
+                      <div className="flex gap-2">
+                        <button
+                          disabled={activeIdx === 0}
+                          onClick={() => setActiveIdx(activeIdx - 1)}
+                          className="px-4 py-2 rounded-full text-xs font-semibold border border-ink/15 disabled:opacity-30"
+                        >
+                          ← Prev
+                        </button>
+                        <button
+                          disabled={activeIdx === route.length - 1}
+                          onClick={() => setActiveIdx(activeIdx + 1)}
+                          className="px-4 py-2 rounded-full text-xs font-semibold bg-ink text-white disabled:opacity-30"
+                        >
+                          Next stop →
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Full-Width 3-Column Day-by-Day Overview (zero empty side space) */}
+            <div className="mt-10">
+              <p className="text-xs uppercase tracking-[0.25em] text-white/60 font-semibold mb-4">Day-by-day overview</p>
+              <ol className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                {route.map((s, idx) => (
+                  <li key={s.id}>
+                    <button
+                      onClick={() => setActiveIdx(idx)}
+                      className={`w-full h-full flex items-center gap-3.5 p-3.5 rounded-2xl text-left border transition-all ${
+                        idx === activeIdx
+                          ? "bg-white/12 border-gold/60 shadow-lg"
+                          : "bg-forest-2/50 border-white/10 hover:bg-white/5 hover:border-white/25"
+                      }`}
+                    >
+                      <span
+                        className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0 ${
+                          idx === activeIdx ? "bg-gold text-ink" : "bg-forest-3 text-white"
+                        }`}
+                      >
+                        {idx === 0 || idx === route.length - 1 ? "✈" : idx + 1}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-display font-semibold text-sm truncate">
+                          {s.name} <span className="text-white/55 font-normal text-xs">· {s.label}</span>
+                        </p>
+                        <div className="flex items-center justify-between gap-2 mt-0.5">
+                          <p className="text-xs text-white/60">
+                            {s.days}
+                            {s.nights ? ` · ${s.nights} ${s.nights === 1 ? "night" : "nights"}` : ""}
+                          </p>
+                          {s.driveFromPrev && (
+                            <span className="text-[11px] text-white/45 truncate">
+                              {s.driveFromPrev.replace("approx. ", "")}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* AI Itinerary Generator & Beautiful Printable / Downloadable PDF     */
+    /* ------------------------------------------------------------------ */
+    const buildAiItineraryData = ({ stops, placeMap, fullPathNodes, legStats, includeAirport, tier, adults, children }) => {
+      const totalNights = stops.reduce((sum, s) => sum + s.nights, 0);
+      const totalDays = totalNights > 0 ? totalNights + 1 : 0;
+      const cityNames = stops.map((s) => placeMap[s.id].shortName);
+
+      // Adaptive travel-style persona paragraph
+      let partyLine = "";
+      if (children > 0) {
+        partyLine = `Thoughtfully paced for a memorable family holiday (${adults} ${adults === 1 ? "adult" : "adults"} & ${children} ${children === 1 ? "child" : "children"}) with comfortable drive times, wildlife encounters, and relaxed hotel downtime.`;
+      } else if (adults === 2) {
+        partyLine = "Tailored as an intimate private Sri Lanka journey for two — balancing iconic UNESCO highlights, scenic hill-country vistas, and unhurried boutique evenings.";
+      } else if (adults === 1) {
+        partyLine = "Designed for effortless solo discovery with a trusted English-speaking local chauffeur-guide by your side from arrival to departure.";
+      } else {
+        partyLine = `Crafted for a private group of ${adults} travellers in a spacious air-conditioned vehicle with handpicked stays and curated city tours.`;
+      }
+
+      const routePhrase = cityNames.length > 1
+        ? `${cityNames.slice(0, -1).join(", ")} and ${cityNames[cityNames.length - 1]}`
+        : cityNames[0] || "Sri Lanka";
+
+      const executiveSummary =
+        `${partyLine} Across ${totalDays} days and ${totalNights} nights (~${legStats.totalKm} km including local city tours), your itinerary flows smoothly through ${routePhrase}` +
+        `${includeAirport ? ", beginning and ending with private VIP airport transfers at Katunayake (CMB)" : ""}. ` +
+        `Every stop pairs your preferred ${tier} hospitality with flexible daily timing so you can linger wherever the island inspires you most.`;
+
+      const days = [];
+      let dayCounter = 1;
+
+      stops.forEach((stop, stopIdx) => {
+        const info = placeMap[stop.id];
+        const tpl = DATA.cityItineraries[stop.id] || { subtitle: info.tag, tip: "", days: [] };
+        const leg = includeAirport ? legStats.legs[stopIdx] : stopIdx > 0 ? legStats.legs[stopIdx - 1] : null;
+        const hotelLabel = stop.hotel
+          ? `${stop.hotel} (Selected)`
+          : `GoLanka Curated ${tier} Stay`;
+
+        for (let n = 0; n < stop.nights; n++) {
+          const tplDay = tpl.days[Math.min(n, Math.max(0, tpl.days.length - 1))] || {
+            title: `Discovering ${info.shortName}`,
+            morning: `Enjoy a relaxed morning exploring the scenic highlights of ${info.shortName}.`,
+            afternoon: `Continue with a guided ${info.shortName} city tour tailored to your interests.`,
+            evening: `Unwind with authentic Sri Lankan hospitality at your hotel.`
+          };
+
+          const isFirstStopArrival = stopIdx === 0 && n === 0 && includeAirport;
+          const isExtraSlowDay = n >= tpl.days.length;
+
+          const dayTitle = isFirstStopArrival
+            ? `Airport Welcome (Katunayake) → ${info.shortName}`
+            : isExtraSlowDay
+              ? `Leisure & Local Discovery in ${info.shortName}`
+              : tplDay.title;
+
+          const morningText = isFirstStopArrival
+            ? `Ayubowan! Your private English-speaking GoLanka chauffeur-guide greets you at Bandaranaike International Airport (CMB) with a chilled king coconut, before heading toward ${info.shortName}.`
+            : tplDay.morning;
+
+          const transferBadge = n === 0
+            ? leg
+              ? `From ${leg.from} · ~${leg.km} km (${leg.hrs} hrs) · with city tour`
+              : `Starting City · with city tour`
+            : `Full Day in ${info.shortName} · with city tour`;
+
+          days.push({
+            dayNumber: dayCounter++,
+            city: info.shortName,
+            cityTag: tpl.subtitle || info.tag,
+            image: info.image,
+            title: dayTitle,
+            transferBadge,
+            morning: morningText,
+            afternoon: tplDay.afternoon,
+            evening: tplDay.evening,
+            hotel: hotelLabel,
+            tip: n === 0 ? tpl.tip : ""
+          });
+        }
+      });
+
+      if (includeAirport && stops.length > 0) {
+        const lastCity = placeMap[stops[stops.length - 1].id];
+        const returnLeg = legStats.legs[legStats.legs.length - 1];
+        days.push({
+          dayNumber: dayCounter,
+          city: "Katunayake (CMB)",
+          cityTag: "Safe Departure Transfer",
+          image: "./assets/images/hero.jpg",
+          title: `Farewell ${lastCity.shortName} → Katunayake Airport`,
+          transferBadge: returnLeg
+            ? `Airport Transfer from ${returnLeg.from} · ~${returnLeg.km} km (${returnLeg.hrs} hrs)`
+            : "Private Airport Drop-Off",
+          morning: `Savour a unhurried final Sri Lankan breakfast at your hotel with time for last-minute Ceylon tea or spice shopping.`,
+          afternoon: `Private air-conditioned chauffeur transfer to Bandaranaike International Airport in comfortable time for your departure flight.`,
+          evening: `Bohoma sthuthi — thank you for exploring the Pearl of the Indian Ocean with GoLanka Travels!`,
+          hotel: "Departure Day (No overnight stay)",
+          tip: "We recommend arriving at Katunayake Airport 3 hours before international departure."
+        });
+      }
+
+      return { totalDays, totalNights, executiveSummary, days };
+    };
+
+    const ItineraryPdfModal = ({
+      isOpen,
+      onClose,
+      stops,
+      placeMap,
+      fullPathNodes,
+      legStats,
+      includeAirport,
+      tier,
+      adults,
+      children,
+      planSummary,
+      whatsappPlanUrl,
+      onEmailPlan
+    }) => {
+      const dossierRef = useRef(null);
+      const cachedPdfRef = useRef(null);
+      const [downloading, setDownloading] = useState(false);
+      const [sendingChannel, setSendingChannel] = useState("");
+      const [shareStatus, setShareStatus] = useState(null);
+      const [leadProfile, setLeadProfile] = useState(() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem("golanka_lead_profile") || "null");
+          return saved && saved.whatsapp ? saved : null;
+        } catch {
+          return null;
+        }
+      });
+      const [leadGateOpen, setLeadGateOpen] = useState(false);
+      const [pendingAction, setPendingAction] = useState("download");
+      const [leadNameInput, setLeadNameInput] = useState("");
+      const [leadWaInput, setLeadWaInput] = useState("");
+      const [leadError, setLeadError] = useState("");
+
+      useEffect(() => {
+        cachedPdfRef.current = null;
+        setShareStatus(null);
+        setLeadGateOpen(false);
+        setLeadError("");
+      }, [isOpen, stops, includeAirport, tier, adults, children]);
+
+      useEffect(() => {
+        if (!isOpen) return;
+        const onKey = (e) => {
+          if (e.key === "Escape") onClose();
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+      }, [isOpen, onClose]);
+
+      const dossier = useMemo(() => {
+        if (!isOpen || stops.length === 0) return null;
+        return buildAiItineraryData({
+          stops,
+          placeMap,
+          fullPathNodes,
+          legStats,
+          includeAirport,
+          tier,
+          adults,
+          children
+        });
+      }, [isOpen, stops, placeMap, fullPathNodes, legStats, includeAirport, tier, adults, children]);
+
+      if (!isOpen || !dossier) return null;
+
+      const pdfFilename = `GoLanka-Sri-Lanka-${dossier.totalDays}-Day-Itinerary.pdf`;
+
+      const triggerBlobDownload = (blob, filename) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      };
+
+      const buildCanonicalPdfAsset = async () => {
+        if (cachedPdfRef.current && cachedPdfRef.current.filename === pdfFilename) {
+          return cachedPdfRef.current;
+        }
+        if (!dossierRef.current || !window.html2pdf) {
+          return null;
+        }
+        try {
+          if (document.fonts?.ready) await document.fonts.ready;
+        } catch {
+          // ignore font readiness failures
+        }
+
+        const exportClone = dossierRef.current.cloneNode(true);
+        exportClone.querySelectorAll(".no-print").forEach((el) => el.remove());
+        exportClone.style.width = "100%";
+        exportClone.style.maxWidth = "none";
+        exportClone.style.margin = "0";
+        exportClone.style.borderRadius = "14px";
+        exportClone.style.boxShadow = "none";
+
+        // Force consistent A4 desktop layout regardless of mobile/desktop viewport width
+        exportClone.querySelectorAll(".pdf-metrics-grid").forEach((grid) => {
+          grid.style.gridTemplateColumns = "repeat(4, minmax(0, 1fr))";
+        });
+        exportClone.querySelectorAll(".pdf-hotels-grid").forEach((grid) => {
+          grid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+        });
+        exportClone.querySelectorAll(".pdf-day-media").forEach((box) => {
+          box.style.width = "100%";
+          box.style.height = "168px";
+        });
+
+        // Pre-crop object-cover banner images to Data URLs so html2canvas never stretches or drops photos
+        const imgs = Array.from(exportClone.querySelectorAll("img"));
+        await Promise.all(
+          imgs.map(
+            (img) =>
+              new Promise((resolve) => {
+                const applyCropped = () => {
+                  try {
+                    const nw = img.naturalWidth;
+                    const nh = img.naturalHeight;
+                    if (!nw || !nh) return resolve();
+                    const tw = 1360;
+                    const th = 336;
+                    const canvas = document.createElement("canvas");
+                    canvas.width = tw;
+                    canvas.height = th;
+                    const ctx = canvas.getContext("2d");
+                    const scale = Math.max(tw / nw, th / nh);
+                    const sw = tw / scale;
+                    const sh = th / scale;
+                    const sx = (nw - sw) / 2;
+                    const sy = (nh - sh) / 2;
+                    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, tw, th);
+                    img.src = canvas.toDataURL("image/jpeg", 0.93);
+                    img.style.width = "100%";
+                    img.style.height = "168px";
+                    img.style.objectFit = "fill";
+                  } catch {
+                    img.style.width = "100%";
+                    img.style.height = "168px";
+                  }
+                  resolve();
+                };
+                if (img.complete && img.naturalWidth > 0) {
+                  applyCropped();
+                } else {
+                  img.addEventListener("load", applyCropped, { once: true });
+                  img.addEventListener("error", resolve, { once: true });
+                }
+              })
+          )
+        );
+
+        const blob = await window.html2pdf()
+          .set({
+            margin: [8, 8, 8, 8],
+            filename: pdfFilename,
+            image: { type: "jpeg", quality: 0.95 },
+            html2canvas: {
+              scale: 2,
+              useCORS: true,
+              logging: false,
+              scrollX: 0,
+              scrollY: 0,
+              backgroundColor: "#ffffff",
+              onclone: (clonedDoc) => {
+                const ov = clonedDoc.querySelector(".html2pdf__overlay");
+                if (ov) ov.style.opacity = "1";
+              }
+            },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+            pagebreak: { mode: ["css", "legacy"], avoid: [".pdf-avoid-break"] }
+          })
+          .from(exportClone)
+          .outputPdf("blob");
+        const file = new File([blob], pdfFilename, { type: "application/pdf" });
+        const asset = { blob, file, filename: pdfFilename };
+        cachedPdfRef.current = asset;
+        return asset;
+      };
+
+      const handlePrintPdf = () => {
+        const prevTitle = document.title;
+        document.title = pdfFilename.replace(/\.pdf$/i, "");
+        const restore = () => {
+          document.title = prevTitle;
+          window.removeEventListener("afterprint", restore);
+        };
+        window.addEventListener("afterprint", restore);
+        window.print();
+      };
+
+      const buildLeadPayload = (profile, source) => {
+        const hotelsDetail = stops
+          .map((s) => `${placeMap[s.id]?.shortName || s.id}: ${s.hotel || `GoLanka ${tier} recommendation`}`)
+          .join(" | ");
+        return {
+          name: profile?.name || "Guest Traveller",
+          whatsapp: profile?.whatsapp || "",
+          route: routeLine,
+          totalDays: dossier.totalDays,
+          totalNights: dossier.totalNights,
+          distanceKm: legStats.totalKm,
+          adults,
+          children,
+          tier,
+          hotels: hotelsDetail,
+          summary: planSummary || "",
+          source,
+          createdAt: new Date().toISOString()
+        };
+      };
+
+      const dispatchGoLankaLead = (leadRecord) => {
+        try {
+          const list = JSON.parse(localStorage.getItem("golanka_captured_leads") || "[]");
+          list.unshift(leadRecord);
+          localStorage.setItem("golanka_captured_leads", JSON.stringify(list.slice(0, 200)));
+        } catch {
+          // ignore storage quota errors
+        }
+
+        const webhook = (DATA.brand.leadWebhookUrl || "").trim();
+        if (webhook) {
+          fetch(webhook, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(leadRecord),
+            keepalive: true
+          }).catch(() => {});
+        }
+
+        if (DATA.brand.sendEmailLeadViaFormSubmit && DATA.brand.email) {
+          fetch(`https://formsubmit.co/ajax/${encodeURIComponent(DATA.brand.email)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({
+              _subject: `New GoLanka PDF Lead (${leadRecord.totalDays} Days) — ${leadRecord.whatsapp}`,
+              _template: "table",
+              _captcha: "false",
+              Customer_Name: leadRecord.name,
+              Customer_WhatsApp: leadRecord.whatsapp,
+              Trip_Duration: `${leadRecord.totalDays} Days / ${leadRecord.totalNights} Nights`,
+              Route: leadRecord.route,
+              Distance: `~${leadRecord.distanceKm} km (with city tours)`,
+              Stay_Style: leadRecord.tier,
+              Hotels: leadRecord.hotels,
+              Travellers: `${leadRecord.adults} Adults${leadRecord.children > 0 ? `, ${leadRecord.children} Children` : ""}`,
+              Source: leadRecord.source,
+              Submitted_At: leadRecord.createdAt
+            }),
+            keepalive: true
+          }).catch(() => {});
+        }
+      };
+
+      const runDownloadPdf = async (skipLeadDispatch = false) => {
+        if (!dossierRef.current) return;
+        if (!skipLeadDispatch && leadProfile?.whatsapp) {
+          dispatchGoLankaLead(buildLeadPayload(leadProfile, "pdf_repeat_download"));
+        }
+        setDownloading(true);
+        setShareStatus(null);
+        try {
+          const asset = await buildCanonicalPdfAsset();
+          if (!asset) {
+            handlePrintPdf();
+            return;
+          }
+          triggerBlobDownload(asset.blob, asset.filename);
+          setShareStatus({
+            type: "success",
+            text: `Original PDF downloaded (${asset.filename}).`
+          });
+        } catch {
+          handlePrintPdf();
+        } finally {
+          setDownloading(false);
+        }
+      };
+
+      const handleDownloadPdf = () => {
+        if (!leadProfile || !leadProfile.whatsapp) {
+          setPendingAction("download");
+          setLeadError("");
+          setLeadGateOpen(true);
+          return;
+        }
+        runDownloadPdf(false);
+      };
+
+      const runSendPdfChannel = async (channel, leadOverride = null) => {
+        const activeLead = leadOverride || leadProfile;
+        const waDigits = DATA.brand.whatsapp.replace(/\D/g, "");
+        const leadMeta = activeLead?.whatsapp
+          ? `\nCustomer: ${activeLead.name || "Guest Traveller"} | WhatsApp: ${activeLead.whatsapp}`
+          : "";
+        const summaryBody =
+          `${planSummary || `GoLanka ${dossier.totalDays}-Day Sri Lanka Itinerary`}${leadMeta}\n\n` +
+          `Original PDF Dossier: ${pdfFilename}`;
+        const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(summaryBody)}`;
+        const mailSubject = `GoLanka ${dossier.totalDays}-Day Sri Lanka PDF Itinerary (${tier})`;
+        const mailUrl = `mailto:${DATA.brand.email}?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(summaryBody)}`;
+
+        setSendingChannel(channel);
+        setShareStatus(null);
+        try {
+          const asset = await buildCanonicalPdfAsset();
+          if (asset && navigator.canShare && navigator.canShare({ files: [asset.file] })) {
+            try {
+              await navigator.share({
+                title: mailSubject,
+                text: summaryBody,
+                files: [asset.file]
+              });
+              setShareStatus({
+                type: "success",
+                text: `Shared original PDF (${asset.filename}) via ${channel === "whatsapp" ? "WhatsApp" : "Email"}.`
+              });
+              return;
+            } catch (err) {
+              if (err && err.name === "AbortError") return;
+            }
+          }
+
+          if (asset) {
+            triggerBlobDownload(asset.blob, asset.filename);
+          }
+
+          if (channel === "whatsapp") {
+            const win = window.open(waUrl, "_blank", "noopener,noreferrer");
+            setShareStatus({
+              type: "info",
+              text: asset
+                ? `Original PDF downloaded (${asset.filename}). Please attach it in WhatsApp to confirm this exact PDF plan.`
+                : "Opening WhatsApp with your itinerary details.",
+              fallbackUrl: win ? "" : waUrl,
+              fallbackLabel: "Open WhatsApp Chat →"
+            });
+          } else {
+            const mailLink = document.createElement("a");
+            mailLink.href = mailUrl;
+            document.body.appendChild(mailLink);
+            mailLink.click();
+            mailLink.remove();
+            setShareStatus({
+              type: "info",
+              text: asset
+                ? `Original PDF downloaded (${asset.filename}). Please attach it to the email draft to ${DATA.brand.email}.`
+                : `Opening email draft to ${DATA.brand.email}.`,
+              fallbackUrl: mailUrl,
+              fallbackLabel: "Open Email Draft →",
+              emailFormFallback: true
+            });
+          }
+        } catch {
+          if (channel === "whatsapp") {
+            window.open(whatsappPlanUrl, "_blank", "noopener,noreferrer");
+          } else {
+            onClose();
+            onEmailPlan();
+          }
+        } finally {
+          setSendingChannel("");
+        }
+      };
+
+      const handleSendPdfChannel = (channel) => {
+        if (!leadProfile || !leadProfile.whatsapp) {
+          setPendingAction(channel);
+          setLeadError("");
+          setLeadGateOpen(true);
+          return;
+        }
+        dispatchGoLankaLead(
+          buildLeadPayload(leadProfile, channel === "whatsapp" ? "pdf_whatsapp_share" : "pdf_email_share")
+        );
+        runSendPdfChannel(channel);
+      };
+
+      const handleLeadGateSubmit = async (e) => {
+        e.preventDefault();
+        const cleanWa = leadWaInput.trim();
+        const digits = cleanWa.replace(/\D/g, "");
+        if (digits.length < 7 || digits.length > 16) {
+          setLeadError("Please enter a valid WhatsApp number with country code (e.g. +94 77 123 4567).");
+          return;
+        }
+        const cleanName = leadNameInput.trim();
+        const profile = { name: cleanName, whatsapp: cleanWa };
+        try {
+          localStorage.setItem("golanka_lead_profile", JSON.stringify(profile));
+        } catch {
+          // ignore storage errors
+        }
+        setLeadProfile(profile);
+        setLeadError("");
+        setLeadGateOpen(false);
+
+        const sourceMap = {
+          email: "pdf_email_gate",
+          whatsapp: "pdf_whatsapp_gate",
+          download: "pdf_download_gate"
+        };
+        dispatchGoLankaLead(buildLeadPayload(profile, sourceMap[pendingAction] || "pdf_download_gate"));
+
+        if (pendingAction === "email" || pendingAction === "whatsapp") {
+          await runSendPdfChannel(pendingAction, profile);
+        } else {
+          await runDownloadPdf(true);
+        }
+      };
+
+      const routeLine = fullPathNodes
+        .map((n) => (n.nights > 0 ? `${n.shortName} (${n.nights}n)` : n.shortName))
+        .join(" → ");
+
+      return (
+        <div
+          onClick={onClose}
+          className={`pdf-print-overlay fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-2 sm:p-6 flex justify-center items-start ${
+            leadProfile?.whatsapp ? "is-lead-unlocked" : ""
+          }`}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-4xl my-1 sm:my-2 space-y-2.5 sm:space-y-3"
+          >
+            {/* Sticky Action Bar (Hidden when printing) */}
+            <div className="no-print sticky top-2 sm:top-3 z-20 glass-dark rounded-2xl p-2.5 sm:px-5 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xl border border-white/15">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.2em] text-gold font-semibold">
+                    AI-Curated Sri Lanka Dossier
+                  </p>
+                  <p className="text-xs sm:text-sm font-semibold text-white truncate">
+                    {dossier.totalDays} Days / {dossier.totalNights} Nights · {leadProfile?.whatsapp ? `Unlocked (${leadProfile.whatsapp})` : "WhatsApp needed to download"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close PDF preview"
+                  className="sm:hidden w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0"
+                >
+                  {I.close("w-4 h-4")}
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                {leadProfile?.whatsapp && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLeadWaInput(leadProfile.whatsapp || "");
+                      setLeadNameInput(leadProfile.name || "");
+                      setPendingAction("download");
+                      setLeadError("");
+                      setLeadGateOpen(true);
+                    }}
+                    className="bg-white/10 hover:bg-white/20 text-white/80 font-display font-medium text-[11px] px-3 py-2 rounded-full transition-colors truncate max-w-[140px]"
+                    title="Update WhatsApp number"
+                  >
+                    ✎ {leadProfile.whatsapp}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  disabled={downloading || Boolean(sendingChannel)}
+                  className="flex-1 sm:flex-none bg-gold hover:bg-gold-light text-ink font-display font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-full transition-colors disabled:opacity-60 text-center"
+                >
+                  {downloading ? "Generating PDF..." : "↓ Download PDF"}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close PDF preview"
+                  className="hidden sm:flex w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white items-center justify-center"
+                >
+                  {I.close("w-4 h-4")}
+                </button>
+              </div>
+            </div>
+
+            {/* WhatsApp Lead Capture Gate Modal */}
+            {leadGateOpen && (
+              <div
+                onClick={() => setLeadGateOpen(false)}
+                className="no-print fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+              >
+                <form
+                  onClick={(e) => e.stopPropagation()}
+                  onSubmit={handleLeadGateSubmit}
+                  className="w-full max-w-md rounded-3xl bg-forest text-white p-6 sm:p-7 border border-gold/30 shadow-2xl space-y-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-[10.5px] uppercase tracking-[0.22em] text-gold font-semibold">
+                        Free Personalized Dossier
+                      </p>
+                      <h3 className="font-display font-bold text-xl mt-1 leading-snug">
+                        Enter Your WhatsApp Number to Download PDF
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLeadGateOpen(false)}
+                      aria-label="Close WhatsApp prompt"
+                      className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0"
+                    >
+                      {I.close("w-4 h-4")}
+                    </button>
+                  </div>
+
+                  <p className="text-xs text-white/75 leading-relaxed">
+                    Get instant access to your bespoke <strong className="text-gold-light">{dossier.totalDays}-Day Sri Lanka PDF</strong> plus live hotel &amp; seasonal rate assistance from GoLanka Travels.
+                  </p>
+
+                  <div className="space-y-3">
+                    <label className="block text-xs text-white/80 font-medium">
+                      WhatsApp Number (with country code) *
+                      <input
+                        type="tel"
+                        required
+                        autoFocus
+                        value={leadWaInput}
+                        onChange={(e) => { setLeadWaInput(e.target.value); setLeadError(""); }}
+                        placeholder="e.g. +94 77 123 4567 or +44 7700 900123"
+                        className="mt-1.5 w-full rounded-xl bg-white text-ink px-4 py-3 text-sm font-medium placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold"
+                      />
+                    </label>
+                    <label className="block text-xs text-white/80 font-medium">
+                      Your Name (optional)
+                      <input
+                        type="text"
+                        value={leadNameInput}
+                        onChange={(e) => setLeadNameInput(e.target.value)}
+                        placeholder="e.g. Sarah Mitchell"
+                        className="mt-1.5 w-full rounded-xl bg-white/95 text-ink px-4 py-2.5 text-sm font-medium placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold"
+                      />
+                    </label>
+                  </div>
+
+                  {leadError && (
+                    <p className="text-xs text-red-300 font-medium bg-red-950/50 border border-red-400/30 rounded-xl px-3 py-2">
+                      {leadError}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="w-full bg-gold hover:bg-gold-light text-ink font-display font-bold text-xs uppercase tracking-wider py-3.5 rounded-full transition-colors shadow-lg"
+                  >
+                    {pendingAction === "email"
+                      ? "Unlock PDF & Open Email →"
+                      : pendingAction === "whatsapp"
+                        ? "Unlock PDF & Open WhatsApp →"
+                        : "Unlock & Download Original PDF ↓"}
+                  </button>
+
+                  <p className="text-[11px] text-center text-white/50">
+                    No spam · Used only by GoLanka Travels for your trip itinerary
+                  </p>
+                </form>
+              </div>
+            )}
+
+            {/* Printable / Exportable A4 Dossier Sheet */}
+            <div
+              ref={dossierRef}
+              className="pdf-print-sheet bg-white text-ink rounded-3xl overflow-hidden shadow-2xl border border-ink/10"
+            >
+              {/* Luxury Cover Banner */}
+              <div className="bg-forest text-white p-5 sm:p-10 relative overflow-hidden">
+                <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4 border-b border-white/15 pb-5 sm:pb-6">
+                  <div>
+                    <span className="font-display font-bold tracking-[0.14em] text-base sm:text-lg uppercase text-white">
+                      GOLANKA <span className="text-gold-light">TRAVELS</span>
+                    </span>
+                    <p className="text-[11px] text-white/70 mt-1">
+                      Discover the Pearl of the Indian Ocean · Private Bespoke Journeys
+                    </p>
+                  </div>
+                  <div className="sm:text-right text-xs text-white/75">
+                    <p className="text-gold-light font-semibold">Custom Travel Dossier</p>
+                    <p>{DATA.brand.whatsapp} · {DATA.brand.email}</p>
+                  </div>
+                </div>
+
+                <div className="pt-6">
+                  <p className="text-[11px] uppercase tracking-[0.25em] text-gold font-semibold">
+                    Tailor-Made Sri Lanka Itinerary
+                  </p>
+                  <h2 className="font-display font-bold text-2xl sm:text-4xl mt-2 leading-tight">
+                    Your {dossier.totalDays}-Day Pearl of the Indian Ocean Journey
+                  </h2>
+                  <p className="text-xs sm:text-sm text-gold-light/90 mt-3 font-medium">
+                    {routeLine}
+                  </p>
+
+                  {/* Summary Metrics Row */}
+                  <div className="pdf-metrics-grid grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
+                    <div className="rounded-xl bg-white/10 p-3">
+                      <p className="text-[10px] uppercase tracking-wider text-white/60">Duration</p>
+                      <p className="font-display font-bold text-sm mt-0.5">
+                        {dossier.totalDays} Days / {dossier.totalNights} Nights
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-white/10 p-3">
+                      <p className="text-[10px] uppercase tracking-wider text-white/60">Travellers</p>
+                      <p className="font-display font-bold text-sm mt-0.5">
+                        {adults} {adults === 1 ? "Adult" : "Adults"}
+                        {children > 0 ? `, ${children} Ch.` : ""}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-white/10 p-3">
+                      <p className="text-[10px] uppercase tracking-wider text-white/60">Route Distance</p>
+                      <p className="font-display font-bold text-sm mt-0.5">
+                        ~{legStats.totalKm} km (with city tours)
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-white/10 p-3">
+                      <p className="text-[10px] uppercase tracking-wider text-white/60">Stay Style</p>
+                      <p className="font-display font-bold text-sm text-gold-light mt-0.5">
+                        {tier}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Body Content */}
+              <div className="p-4 sm:p-10 space-y-6 sm:space-y-8 bg-[#fcfaf6]">
+                {/* AI Concierge Overview */}
+                <div className="pdf-avoid-break rounded-2xl bg-white p-5 sm:p-6 border border-ink/10 shadow-sm">
+                  <p className="text-[10.5px] uppercase tracking-[0.22em] text-ocean font-bold mb-2">
+                    ✦ Concierge Trip Overview
+                  </p>
+                  <p className="text-sm text-ink/80 leading-relaxed">
+                    {dossier.executiveSummary}
+                  </p>
+                </div>
+
+                {/* Accommodation At-a-Glance */}
+                <div className="pdf-avoid-break rounded-2xl bg-white p-5 sm:p-6 border border-ink/10 shadow-sm">
+                  <p className="text-[10.5px] uppercase tracking-[0.22em] text-ocean font-bold mb-3">
+                    Selected Destinations &amp; Hotel Plan
+                  </p>
+                  <div className="pdf-hotels-grid grid sm:grid-cols-2 gap-2.5 text-xs">
+                    {stops.map((s, idx) => {
+                      const info = placeMap[s.id];
+                      return (
+                        <div
+                          key={`stay-${s.id}`}
+                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sand/70 border border-ink/5"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-display font-bold text-ink">
+                              {idx + 1}. {info.shortName}
+                            </span>
+                            <span className="text-ink/60"> · {s.nights} {s.nights === 1 ? "night" : "nights"}</span>
+                            <p className="text-[11px] text-ocean truncate mt-0.5">
+                              {s.hotel ? `${s.hotel}` : `GoLanka ${tier} Recommendation`}
+                            </p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Day-by-Day Editorial Itinerary */}
+                <div className="html2pdf__page-break"></div>
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 pb-2.5">
+                    <p className="text-[11px] uppercase tracking-[0.24em] text-ocean font-bold">
+                      Day-by-Day Explained Itinerary
+                    </p>
+                    <p className="text-[11px] text-ink/55 font-medium">
+                      {dossier.totalDays} Curated Days · Private Chauffeur-Guide
+                    </p>
+                  </div>
+
+                  {dossier.days.map((d) => (
+                    <div
+                      key={`pdf-day-${d.dayNumber}`}
+                      className="pdf-avoid-break rounded-2xl bg-white border border-ink/10 overflow-hidden shadow-sm"
+                    >
+                      <div className="pdf-day-media w-full h-40 sm:h-[168px] relative overflow-hidden">
+                        <img
+                          src={d.image}
+                          alt={d.city}
+                          className="w-full h-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+                        <span className="absolute top-3 left-3 bg-forest text-gold-light font-display font-bold text-xs tracking-wider uppercase px-3 py-1 rounded-full shadow-md border border-gold/30">
+                          Day {d.dayNumber}
+                        </span>
+                        <span className="absolute top-3 right-3 bg-white/95 text-ink font-medium text-[11px] px-3 py-1 rounded-full shadow-sm">
+                          {d.transferBadge}
+                        </span>
+                        <div className="absolute bottom-2.5 left-4 right-4 flex items-end justify-between gap-2">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-[0.2em] text-gold-light font-bold">
+                              {d.city} · {d.cityTag}
+                            </p>
+                            <h3 className="font-display font-bold text-base sm:text-lg text-white mt-0.5 drop-shadow-sm">
+                              {d.title}
+                            </h3>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="p-4 sm:p-5 space-y-3">
+                        <div className="space-y-1.5">
+                          <div className="rounded-xl bg-[#fcfaf6] border border-ink/5 px-3 py-2 text-[12px] text-ink/85 leading-relaxed">
+                            <span className="inline-block font-display font-bold text-[10px] uppercase tracking-wider text-ocean mr-2">Morning</span>
+                            <span>{d.morning}</span>
+                          </div>
+                          <div className="rounded-xl bg-[#fcfaf6] border border-ink/5 px-3 py-2 text-[12px] text-ink/85 leading-relaxed">
+                            <span className="inline-block font-display font-bold text-[10px] uppercase tracking-wider text-gold-dark mr-2">Afternoon</span>
+                            <span>{d.afternoon}</span>
+                          </div>
+                          <div className="rounded-xl bg-[#fcfaf6] border border-ink/5 px-3 py-2 text-[12px] text-ink/85 leading-relaxed">
+                            <span className="inline-block font-display font-bold text-[10px] uppercase tracking-wider text-forest mr-2">Evening</span>
+                            <span>{d.evening}</span>
+                          </div>
+                        </div>
+
+                        <div className="pt-2.5 border-t border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11.5px]">
+                          <span className="font-semibold text-forest">
+                            Overnight Stay: <span className="text-ocean">{d.hotel}</span>
+                          </span>
+                          {d.tip && (
+                            <span className="text-[11px] text-ink/65 italic bg-sand/70 px-2.5 py-1 rounded-lg">
+                              Tip: {d.tip}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Inclusions & Booking Confirmation Footer */}
+                <div className="pdf-avoid-break rounded-2xl bg-forest text-white p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <p className="text-[10.5px] uppercase tracking-[0.22em] text-gold font-semibold">
+                      Included in Your Private GoLanka Journey
+                    </p>
+                    <p className="text-xs text-white/85 leading-relaxed max-w-xl">
+                      Private air-conditioned vehicle, English-speaking licensed chauffeur-guide, all listed city tours, airport pickup &amp; drop-off, government taxes, and 24/7 WhatsApp support. Hotel &amp; seasonal trip rate confirmed directly via chat.
+                    </p>
+                  </div>
+                  <div className="text-xs shrink-0 space-y-1">
+                    <p className="font-display font-bold text-gold-light">GoLanka Travels</p>
+                    <p>WhatsApp: {DATA.brand.whatsapp}</p>
+                    <p>{DATA.brand.email}</p>
+                  </div>
+                </div>
+
+                {/* Quick Actions inside Preview (hidden in PDF/print) */}
+                {shareStatus && (
+                  <div className="no-print rounded-2xl bg-forest text-white px-4 py-3 text-xs flex flex-wrap items-center justify-between gap-2 shadow-lg">
+                    <span className="text-gold-light font-medium">{shareStatus.text}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {shareStatus.fallbackUrl && (
+                        <a
+                          href={shareStatus.fallbackUrl}
+                          target={shareStatus.fallbackUrl.startsWith("http") ? "_blank" : undefined}
+                          rel="noopener noreferrer"
+                          className="bg-gold text-ink font-display font-bold px-3 py-1.5 rounded-full uppercase tracking-wider text-[11px]"
+                        >
+                          {shareStatus.fallbackLabel}
+                        </a>
+                      )}
+                      {shareStatus.emailFormFallback && (
+                        <button
+                          type="button"
+                          onClick={() => { onClose(); onEmailPlan(); }}
+                          className="bg-white/15 hover:bg-white/25 text-white font-display font-semibold px-3 py-1.5 rounded-full uppercase tracking-wider text-[11px]"
+                        >
+                          Use Website Form →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+                <div className="no-print grid grid-cols-1 sm:flex sm:flex-wrap sm:items-center sm:justify-end gap-2.5 pt-2">
+                  <button
+                    type="button"
+                    disabled={downloading || Boolean(sendingChannel)}
+                    onClick={() => handleSendPdfChannel("whatsapp")}
+                    className="w-full sm:w-auto bg-[#25D366] hover:bg-[#22c35e] text-white font-display font-semibold text-xs uppercase tracking-wider px-5 py-3.5 rounded-full inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+                  >
+                    {I.whatsapp("w-4 h-4")}
+                    <span>{sendingChannel === "whatsapp" ? "Preparing PDF..." : "Confirm This PDF Plan on WhatsApp"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={downloading || Boolean(sendingChannel)}
+                    onClick={() => handleSendPdfChannel("email")}
+                    className="w-full sm:w-auto bg-ink hover:bg-forest text-white font-display font-semibold text-xs uppercase tracking-wider px-5 py-3.5 rounded-full inline-flex items-center justify-center transition-colors disabled:opacity-60"
+                  >
+                    {sendingChannel === "email" ? "Preparing PDF..." : "Send Plan by Email →"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Custom Route & Hotel Picker (Google Maps + Booking.com Suggestions) */
+    /* ------------------------------------------------------------------ */
+    const KNOWN_SL_CITIES = {
+      anuradhapura: { lat: 8.3114, lng: 80.4037, tag: "Ancient Sacred City", image: "./assets/images/sigiriya.jpg" },
+      polonnaruwa: { lat: 7.9403, lng: 81.0188, tag: "Medieval Kingdom", image: "./assets/images/sigiriya.jpg" },
+      trincomalee: { lat: 8.5874, lng: 81.2152, tag: "East Coast Beaches", image: "./assets/images/mirissa.jpg" },
+      pasikudah: { lat: 7.9219, lng: 81.5614, tag: "Calm Reef Bay", image: "./assets/images/bentota.jpg" },
+      "arugam bay": { lat: 6.8406, lng: 81.8364, tag: "Surf & Coastal Vibes", image: "./assets/images/mirissa.jpg" },
+      jaffna: { lat: 9.6615, lng: 80.0255, tag: "Northern Heritage", image: "./assets/images/colombo.jpg" },
+      kalpitiya: { lat: 8.2333, lng: 79.7667, tag: "Dolphins & Kitesurfing", image: "./assets/images/bentota.jpg" },
+      wilpattu: { lat: 8.4597, lng: 80.0518, tag: "Leopard Wilderness", image: "./assets/images/yala.jpg" },
+      negombo: { lat: 7.2008, lng: 79.8737, tag: "Lagoon & Coast", image: "./assets/images/hero.jpg" },
+      dambulla: { lat: 7.8742, lng: 80.6511, tag: "Golden Cave Temple", image: "./assets/images/sigiriya.jpg" },
+      habarana: { lat: 8.0363, lng: 80.7518, tag: "Safari Hub", image: "./assets/images/sigiriya.jpg" },
+      haputale: { lat: 6.7681, lng: 80.9597, tag: "Lipton's Seat & Tea", image: "./assets/images/nuwara-eliya.jpg" },
+      bandarawela: { lat: 6.8329, lng: 80.9856, tag: "Highland Retreat", image: "./assets/images/ella.jpg" },
+      udawalawe: { lat: 6.4746, lng: 80.8763, tag: "Wild Elephant Safari", image: "./assets/images/yala.jpg" },
+      tangalle: { lat: 6.024, lng: 80.7912, tag: "Secluded Palm Coves", image: "./assets/images/mirissa.jpg" },
+      weligama: { lat: 5.975, lng: 80.4297, tag: "Surf Bay & Coast", image: "./assets/images/mirissa.jpg" },
+      unawatuna: { lat: 6.0174, lng: 80.2489, tag: "Coral Reef Beach", image: "./assets/images/galle.jpg" },
+      hikkaduwa: { lat: 6.1395, lng: 80.1063, tag: "Reef & Sunset Coast", image: "./assets/images/bentota.jpg" },
+      kitulgala: { lat: 6.9892, lng: 80.4178, tag: "Rainforest & Rafting", image: "./assets/images/ella.jpg" },
+      pinnawala: { lat: 7.3005, lng: 80.3869, tag: "Elephant Sanctuary", image: "./assets/images/kandy.jpg" },
+      "adam's peak": { lat: 6.8096, lng: 80.4994, tag: "Sacred Mountain Sunrise", image: "./assets/images/nuwara-eliya.jpg" },
+      hatton: { lat: 6.8916, lng: 80.5955, tag: "Tea Trails & Castlereagh", image: "./assets/images/nuwara-eliya.jpg" },
+      kataragama: { lat: 6.4135, lng: 81.3346, tag: "Sacred Pilgrimage Town", image: "./assets/images/yala.jpg" }
+    };
+
+    const CustomRoutePlanner = ({ onUseCustomRoute }) => {
+      const [customPlaces, setCustomPlaces] = useState([]);
+      const [manualCityName, setManualCityName] = useState("");
+      const [manualCityNights, setManualCityNights] = useState(2);
+
+      const allPlaces = useMemo(
+        () => [...DATA.plannerPlaces, ...customPlaces],
+        [customPlaces]
+      );
+      const placeMap = useMemo(() => {
+        const m = {};
+        allPlaces.forEach((p) => { m[p.id] = p; });
+        return m;
+      }, [allPlaces]);
+
+      const selectablePlaces = useMemo(
+        () => allPlaces.filter((p) => p.id !== "katunayake"),
+        [allPlaces]
+      );
+
+      const [stops, setStops] = useState([]);
+      const [includeAirport, setIncludeAirport] = useState(true);
+      const [focusPlaceId, setFocusPlaceId] = useState("katunayake");
+      const [tier, setTier] = useState("4★ Premium");
+      const [adults, setAdults] = useState(2);
+      const [children, setChildren] = useState(0);
+      const [pdfOpen, setPdfOpen] = useState(false);
+
+      const hotelTiers = [
+        "3★ Boutique",
+        "4★ Premium",
+        "5★ Luxury",
+        "Suggest best for me"
+      ];
+
+      const handleAddManualCity = (e) => {
+        if (e) e.preventDefault();
+        const raw = manualCityName.trim();
+        if (!raw) return;
+
+        const existing = allPlaces.find(
+          (p) =>
+            p.id !== "katunayake" &&
+            (p.shortName.toLowerCase() === raw.toLowerCase() ||
+              p.name.toLowerCase() === raw.toLowerCase())
+        );
+        if (existing) {
+          setStops((prev) =>
+            prev.some((s) => s.id === existing.id)
+              ? prev
+              : [...prev, { id: existing.id, nights: manualCityNights, hotel: "" }]
+          );
+          setFocusPlaceId(existing.id);
+          setManualCityName("");
+          return;
+        }
+
+        const slug = raw
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+        const id = `custom-${slug || "stop"}-${Date.now().toString(36)}`;
+        const known = KNOWN_SL_CITIES[raw.toLowerCase()];
+        const newPlace = {
+          id,
+          name: raw,
+          shortName: raw,
+          tag: known ? known.tag : "Custom Sri Lanka Stop",
+          defaultNights: manualCityNights,
+          image: known ? known.image : "./assets/images/hero.jpg",
+          lat: known ? known.lat : 7.8731,
+          lng: known ? known.lng : 80.7718,
+          googleQuery: `${raw}, Sri Lanka`,
+          isCustom: true
+        };
+
+        setCustomPlaces((prev) => [...prev, newPlace]);
+        setStops((prev) => [...prev, { id, nights: manualCityNights, hotel: "" }]);
+        setFocusPlaceId(id);
+        setManualCityName("");
+      };
+
+      const toggleStop = (id) => {
+        if (id === "katunayake") return;
+        setStops((prev) => {
+          const exists = prev.some((s) => s.id === id);
+          if (exists) return prev.filter((s) => s.id !== id);
+          setFocusPlaceId(id);
+          return [...prev, { id, nights: placeMap[id]?.defaultNights || 2, hotel: "" }];
+        });
+      };
+
+      const updateNights = (id, delta) => {
+        setStops((prev) =>
+          prev.map((s) =>
+            s.id === id ? { ...s, nights: Math.max(1, Math.min(6, s.nights + delta)) } : s
+          )
+        );
+      };
+
+      const updateHotel = (id, hotelName) => {
+        setStops((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, hotel: hotelName } : s))
+        );
+      };
+
+      const moveStop = (index, dir) => {
+        const nextIdx = index + dir;
+        if (nextIdx < 0 || nextIdx >= stops.length) return;
+        setStops((prev) => {
+          const copy = [...prev];
+          const [item] = copy.splice(index, 1);
+          copy.splice(nextIdx, 0, item);
+          return copy;
+        });
+      };
+
+      const applyPreset = (preset) => {
+        setStops(preset.stops.map((s) => ({ ...s, hotel: "" })));
+        setIncludeAirport(true);
+        if (preset.stops.length > 0) {
+          setFocusPlaceId(preset.stops[0].id);
+        }
+      };
+
+      // Full route path including optional Katunayake airport pickup & drop-off
+      const fullPathNodes = useMemo(() => {
+        const hub = placeMap["katunayake"];
+        const middle = stops.map((s) => ({ ...placeMap[s.id], nights: s.nights, hotel: s.hotel }));
+        if (!includeAirport || !hub) return middle;
+        if (middle.length === 0) return [hub];
+        return [
+          { ...hub, role: "Arrival", nights: 0, hotel: "" },
+          ...middle,
+          { ...hub, role: "Departure", nights: 0, hotel: "" }
+        ];
+      }, [stops, includeAirport, placeMap]);
+
+      // Calculate real GPS road distance & drive time for each leg (includes 30 km local city-tour allowance per city stop)
+      const legStats = useMemo(() => {
+        const legs = [];
+        let totalKm = 0;
+        let totalHrs = 0;
+        for (let i = 1; i < fullPathNodes.length; i++) {
+          const a = fullPathNodes[i - 1];
+          const b = fullPathNodes[i];
+          const isCityStop = b.id !== "katunayake";
+          const km = calcRoadKm(a, b) + (isCityStop ? 30 : 0);
+          const hrs = Math.max(0.6, Number((calcRoadKm(a, b) / 44).toFixed(1)));
+          totalKm += km;
+          totalHrs += hrs;
+          legs.push({ from: a.shortName, to: b.shortName, km, hrs, hasCityTour: isCityStop });
+        }
+        if (!includeAirport && stops.length > 0) {
+          totalKm += 30;
+        }
+        return { legs, totalKm, totalHrs: Number(totalHrs.toFixed(1)) };
+      }, [fullPathNodes, includeAirport, stops.length]);
+
+      const focusPlannerPlace = useMemo(() => {
+        return placeMap[focusPlaceId] || placeMap["katunayake"];
+      }, [focusPlaceId, placeMap]);
+
+      const totalNights = stops.reduce((sum, s) => sum + s.nights, 0);
+      const totalDays = totalNights > 0 ? totalNights + 1 : 0;
+
+      const buildPlanSummary = () => {
+        const routeText = fullPathNodes
+          .map((n) => (n.nights > 0 ? `${n.shortName} (${n.nights}n)` : n.shortName))
+          .join(" → ");
+        const hotelLines = stops
+          .map((s) => `• ${placeMap[s.id].shortName}: ${s.hotel || `GoLanka ${tier} recommendation`}`)
+          .join("\n");
+        return (
+          `Custom Sri Lanka Trip Plan (${totalDays} Days / ${totalNights} Nights, ${adults} Adults${children > 0 ? `, ${children} Children` : ""}, ~${legStats.totalKm} km with city tours)\n` +
+          `Route: ${routeText}\n` +
+          `Hotel Preference (${tier}):\n${hotelLines}\n` +
+          `Please share availability & final rate.`
+        );
+      };
+
+      const whatsappPlanUrl = useMemo(() => {
+        if (stops.length === 0) return `https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}`;
+        return `https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(buildPlanSummary())}`;
+      }, [stops, fullPathNodes, tier, adults, children, legStats, totalDays, totalNights]);
+
+      const handleRequestQuote = () => {
+        if (stops.length === 0) return;
+        onUseCustomRoute({
+          interest: "Custom Route Plan (Built on Map)",
+          adults,
+          children,
+          message: buildPlanSummary()
+        });
+      };
+
+      return (
+        <section id="planner" className="bg-white text-ink py-14 sm:py-28 border-b border-ink/5">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 no-print">
+            {/* Section Header */}
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 mb-7 sm:mb-10">
+              <div>
+                <p className="text-xs uppercase tracking-[0.25em] sm:tracking-[0.3em] text-ocean font-semibold">
+                  Simple Custom Trip Builder
+                </p>
+                <h2 className="font-display font-bold text-3xl sm:text-5xl mt-2 sm:mt-3 leading-tight">
+                  Design Your Own Sri Lanka Route
+                </h2>
+              </div>
+              <p className="text-ink/65 max-w-md leading-relaxed text-sm sm:text-base">
+                Pick your cities, preview each stop on Google Maps, optionally choose Booking.com-rated hotels, and confirm your custom price easily via WhatsApp or email.
+              </p>
+            </div>
+
+            <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+              {/* LEFT: Pure Google Maps Route View */}
+              <div className="lg:col-span-5 lg:sticky lg:top-24 rounded-3xl bg-forest text-white p-4 sm:p-6 shadow-2xl border border-forest-3">
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <div>
+                    <p className="text-[10.5px] uppercase tracking-[0.25em] text-gold font-semibold">
+                      Google Maps Preview
+                    </p>
+                    <h3 className="font-display font-bold text-lg sm:text-xl mt-0.5">Live Route Map</h3>
+                  </div>
+                  <span className="text-xs font-semibold px-3 py-1 rounded-full bg-white/10 text-gold-light">
+                    {stops.length} {stops.length === 1 ? "city" : "cities"}
+                  </span>
+                </div>
+
+                {/* Quick pills to preview any stop inside Google Maps */}
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-2.5">
+                  {fullPathNodes
+                    .filter((n, i, arr) => i === 0 || n.id !== arr[0].id || i < arr.length - 1)
+                    .map((n) => (
+                      <button
+                        key={`focus-${n.id}`}
+                        type="button"
+                        onClick={() => setFocusPlaceId(n.id)}
+                        className={`shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                          focusPlaceId === n.id
+                            ? "bg-gold text-ink border-gold"
+                            : "bg-white/5 border-white/15 text-white/80 hover:border-white/40"
+                        }`}
+                      >
+                        {n.id === "katunayake" ? "✈ Katunayake" : n.shortName}
+                      </button>
+                    ))}
+                </div>
+
+                <GoogleMapBox
+                  focusPlace={focusPlannerPlace}
+                  heightClass="h-[240px] sm:h-[430px]"
+                  subtitle="Click any stop above"
+                />
+
+                {/* Open Full Multi-Stop Route in Google Maps */}
+                <a
+                  href={buildGoogleMapsDirUrl(fullPathNodes)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-gold hover:text-ink border border-white/15 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+                >
+                  <span>Open Full Custom Route in Google Maps ↗</span>
+                </a>
+
+                {/* Airport Toggle + Live Trip Metrics */}
+                <label className="mt-3 flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-xs cursor-pointer hover:bg-white/10 transition-colors">
+                  <span className="text-white/85">Include Katunayake Airport pickup &amp; drop-off (✈)</span>
+                  <input
+                    type="checkbox"
+                    checked={includeAirport}
+                    onChange={(e) => setIncludeAirport(e.target.checked)}
+                    className="accent-[#e9b949] w-4 h-4 cursor-pointer"
+                  />
+                </label>
+
+                <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-2xl bg-forest-2/90 border border-white/10 py-2.5 px-2">
+                    <p className="text-[10px] uppercase tracking-wider text-white/55">Duration</p>
+                    <p className="font-display font-bold text-sm text-gold-light mt-0.5">
+                      {totalNights > 0 ? `${totalDays}d / ${totalNights}n` : "—"}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-forest-2/90 border border-white/10 py-2.5 px-2">
+                    <p className="text-[10px] uppercase tracking-wider text-white/55">Distance</p>
+                    <p className="font-display font-bold text-sm text-white mt-0.5">
+                      ~{legStats.totalKm} km
+                    </p>
+                    <p className="text-[9.5px] text-gold-light/85">with city tours</p>
+                  </div>
+                  <div className="rounded-2xl bg-forest-2/90 border border-white/10 py-2.5 px-2">
+                    <p className="text-[10px] uppercase tracking-wider text-white/55">Drive Time</p>
+                    <p className="font-display font-bold text-sm text-white mt-0.5">
+                      ~{legStats.totalHrs} hrs
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT: Visual Route & Hotel Selector */}
+              <div className="lg:col-span-7 space-y-6">
+                {/* Step 1: Presets & City Tiles */}
+                <div className="rounded-3xl bg-sand p-4 sm:p-6 border border-ink/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 sm:mb-4">
+                    <p className="text-[11px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-ocean font-semibold">
+                      Step 1 · Pick Cities or Preset
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => { setStops([]); setFocusPlaceId("katunayake"); }}
+                      className="text-xs font-semibold text-ink/55 hover:text-ink underline"
+                    >
+                      Clear all stops
+                    </button>
+                  </div>
+
+                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-4 sm:flex-wrap sm:overflow-visible">
+                    {DATA.plannerPresets.map((preset) => (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => applyPreset(preset)}
+                        className="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-ink/15 hover:border-ocean hover:text-ocean transition-colors shadow-sm"
+                      >
+                        ✦ {preset.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Clickable Destination Photo Tiles */}
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                    {selectablePlaces.map((p) => {
+                      const orderIdx = stops.findIndex((s) => s.id === p.id);
+                      const active = orderIdx !== -1;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => toggleStop(p.id)}
+                          className={`group rounded-2xl p-1.5 sm:p-2 flex items-center gap-2 sm:gap-2.5 text-left border transition-all ${
+                            active
+                              ? "bg-forest text-white border-forest shadow-md"
+                              : "bg-white text-ink border-ink/10 hover:border-ocean"
+                          }`}
+                        >
+                          <img
+                            src={p.image}
+                            alt={p.shortName}
+                            className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl object-cover shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-display font-semibold text-[11.5px] sm:text-xs truncate">{p.shortName}</p>
+                            <p className={`text-[10px] sm:text-[10.5px] truncate ${active ? "text-gold-light" : "text-ink/55"}`}>
+                              {p.tag}
+                            </p>
+                          </div>
+                          <span
+                            className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full text-[10.5px] sm:text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                              active ? "bg-gold text-ink" : "bg-sand-2 text-ink/70 group-hover:bg-ocean group-hover:text-white"
+                            }`}
+                          >
+                            {active ? orderIdx + 1 : "+"}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Add Any Manual / Custom Sri Lanka City */}
+                  <form
+                    onSubmit={handleAddManualCity}
+                    className="mt-4 pt-4 border-t border-ink/10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+                  >
+                    <div className="relative flex-1">
+                      <input
+                        type="text"
+                        list="sl-manual-city-suggestions"
+                        value={manualCityName}
+                        onChange={(e) => setManualCityName(e.target.value)}
+                        placeholder="Add another city manually (e.g. Trincomalee, Anuradhapura, Jaffna)..."
+                        aria-label="Add manual city name"
+                        className="w-full bg-white border border-ink/15 rounded-full px-4 py-2.5 text-xs font-medium text-ink placeholder:text-ink/45 focus:outline-none focus:border-ocean shadow-sm"
+                      />
+                      <datalist id="sl-manual-city-suggestions">
+                        {Object.keys(KNOWN_SL_CITIES).map((key) => {
+                          const label = key.replace(/\b\w/g, (c) => c.toUpperCase());
+                          return <option key={key} value={label} />;
+                        })}
+                      </datalist>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <select
+                        aria-label="Nights for manual city"
+                        value={manualCityNights}
+                        onChange={(e) => setManualCityNights(Number(e.target.value) || 2)}
+                        className="bg-white border border-ink/15 rounded-full px-3 py-2.5 text-xs font-semibold text-ink focus:outline-none focus:border-ocean cursor-pointer shadow-sm"
+                      >
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <option key={n} value={n}>
+                            {n} {n === 1 ? "Night" : "Nights"}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="submit"
+                        disabled={!manualCityName.trim()}
+                        className="flex-1 sm:flex-none bg-forest hover:bg-forest-2 text-gold-light font-display font-bold text-xs uppercase tracking-wider px-4 py-2.5 rounded-full transition-colors disabled:opacity-40 shadow-sm text-center"
+                      >
+                        + Add City
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                {/* Step 2: Reorder Stops, Nights & Simple Booking.com Hotel Picker */}
+                <div className="rounded-3xl bg-sand p-4 sm:p-6 border border-ink/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-ocean font-semibold">
+                      Step 2 · Nights &amp; Optional Hotel Picks ({stops.length} stops)
+                    </p>
+                    <span className="text-xs text-ink/55">
+                      Leave on "Suggest for me" to keep it effortless
+                    </span>
+                  </div>
+
+                  {stops.length === 0 ? (
+                    <div className="bg-white rounded-2xl p-8 text-center border border-dashed border-ink/20">
+                      <p className="font-display font-semibold text-base">Your route is empty</p>
+                      <p className="text-xs text-ink/60 mt-1">
+                        Pick cities above or choose a preset route to get started.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {stops.map((s, idx) => {
+                        const info = placeMap[s.id];
+                        const leg = includeAirport ? legStats.legs[idx] : idx > 0 ? legStats.legs[idx - 1] : null;
+                        const bookingQuery = s.hotel
+                          ? `${s.hotel}, ${info.shortName}, Sri Lanka`
+                          : `${info.shortName}, Sri Lanka`;
+                        const bookingUrl = `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(bookingQuery)}`;
+
+                        return (
+                          <div
+                            key={s.id}
+                            className="bg-white rounded-2xl p-3.5 border border-ink/10 shadow-sm space-y-2.5"
+                          >
+                            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                              <button
+                                type="button"
+                                onClick={() => setFocusPlaceId(s.id)}
+                                className="flex items-center gap-3 min-w-0 text-left group"
+                                title="Show on Google Maps"
+                              >
+                                <span className="w-8 h-8 rounded-full bg-forest text-gold-light font-display font-bold text-xs flex items-center justify-center shrink-0">
+                                  {idx + 1}
+                                </span>
+                                <img
+                                  src={info.image}
+                                  alt={info.shortName}
+                                  className="w-11 h-11 rounded-xl object-cover shrink-0 hidden sm:block"
+                                />
+                                <div className="min-w-0">
+                                  <p className="font-display font-semibold text-sm text-ink group-hover:text-ocean truncate">
+                                    {info.shortName}
+                                    <span className="text-xs font-normal text-ink/50"> · {info.tag}</span>
+                                  </p>
+                                  {leg ? (
+                                    <p className="text-[11px] text-ocean flex items-center gap-1 mt-0.5">
+                                      {I.car("w-3 h-3")} From {leg.from}: ~{leg.km} km ({leg.hrs} hrs) · with city tour
+                                    </p>
+                                  ) : (
+                                    <p className="text-[11px] text-ocean flex items-center gap-1 mt-0.5">
+                                      {I.car("w-3 h-3")} Starting city · with city tour
+                                    </p>
+                                  )}
+                                </div>
+                              </button>
+
+                              <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-ink/5 sm:ml-auto">
+                                {/* Nights Stepper */}
+                                <div className="flex items-center bg-sand rounded-full border border-ink/10 px-1.5 py-1 text-xs font-semibold">
+                                  <button
+                                    type="button"
+                                    aria-label={`Decrease nights in ${info.shortName}`}
+                                    onClick={() => updateNights(s.id, -1)}
+                                    className="w-6 h-6 rounded-full hover:bg-white flex items-center justify-center"
+                                  >
+                                    −
+                                  </button>
+                                  <span className="px-2 min-w-[46px] text-center">
+                                    {s.nights} {s.nights === 1 ? "nt" : "nts"}
+                                  </span>
+                                  <button
+                                    type="button"
+                                    aria-label={`Increase nights in ${info.shortName}`}
+                                    onClick={() => updateNights(s.id, 1)}
+                                    className="w-6 h-6 rounded-full hover:bg-white flex items-center justify-center"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+
+                                {/* Reorder Up / Down */}
+                                <div className="flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    onClick={() => moveStop(idx, -1)}
+                                    aria-label={`Move ${info.shortName} earlier`}
+                                    className="w-7 h-7 rounded-full border border-ink/15 text-xs hover:bg-sand disabled:opacity-25"
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === stops.length - 1}
+                                    onClick={() => moveStop(idx, 1)}
+                                    aria-label={`Move ${info.shortName} later`}
+                                    className="w-7 h-7 rounded-full border border-ink/15 text-xs hover:bg-sand disabled:opacity-25"
+                                  >
+                                    ↓
+                                  </button>
+                                </div>
+
+                                {/* Remove Stop */}
+                                <button
+                                  type="button"
+                                  onClick={() => toggleStop(s.id)}
+                                  aria-label={`Remove ${info.shortName}`}
+                                  className="w-7 h-7 rounded-full text-ink/45 hover:text-red-600 hover:bg-red-50 flex items-center justify-center"
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Simple Optional Booking.com Hotel Selector */}
+                            {info.hotels && info.hotels.length > 0 ? (
+                              <div className="pt-2 border-t border-ink/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                                  <span className="text-ink/55 font-medium shrink-0">Stay:</span>
+                                  <select
+                                    aria-label={`Select hotel in ${info.shortName}`}
+                                    value={s.hotel}
+                                    onChange={(e) => updateHotel(s.id, e.target.value)}
+                                    className="w-full max-w-xs bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-ocean cursor-pointer"
+                                  >
+                                    <option value="">Let GoLanka suggest best hotel</option>
+                                    {info.hotels.map((h) => (
+                                      <option key={h.name} value={h.name}>
+                                        {h.name} ({h.tier})
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <a
+                                  href={bookingUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[11px] font-semibold text-[#003580] hover:underline shrink-0"
+                                >
+                                  Check photos on Booking.com ↗
+                                </a>
+                              </div>
+                            ) : (
+                              <div className="pt-2 border-t border-ink/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div className="flex items-center gap-2 flex-1 min-w-[200px]">
+                                  <span className="text-ink/55 font-medium shrink-0">Stay:</span>
+                                  <input
+                                    type="text"
+                                    aria-label={`Optional hotel name in ${info.shortName}`}
+                                    value={s.hotel}
+                                    onChange={(e) => updateHotel(s.id, e.target.value)}
+                                    placeholder={`Optional hotel in ${info.shortName} (or leave blank)`}
+                                    className="w-full max-w-xs bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink placeholder:text-ink/45 focus:outline-none focus:border-ocean"
+                                  />
+                                </div>
+                                <a
+                                  href={bookingUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[11px] font-semibold text-[#003580] hover:underline shrink-0"
+                                >
+                                  Check photos on Booking.com ↗
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Step 3: Comfort Level, Travellers & Chat to Confirm Rate */}
+                <div className="rounded-3xl bg-forest text-white p-4 sm:p-6 shadow-xl space-y-5">
+                  <div className="grid sm:grid-cols-12 gap-4 items-center">
+                    <div className="sm:col-span-7">
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-gold font-semibold mb-2">
+                        Step 3 · Hotel Style &amp; Travellers
+                      </p>
+                      <div className="grid grid-cols-2 gap-2">
+                        {hotelTiers.map((label) => (
+                          <button
+                            key={label}
+                            type="button"
+                            onClick={() => setTier(label)}
+                            className={`py-2 px-2.5 rounded-xl text-xs font-semibold border transition-all ${
+                              tier === label
+                                ? "bg-gold text-ink border-gold"
+                                : "bg-white/5 border-white/15 text-white/80 hover:border-white/40"
+                            }`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="sm:col-span-5 grid grid-cols-2 gap-2.5 pt-1 sm:pt-5">
+                      <label className="text-[11px] text-white/65 block">
+                        Adults
+                        <input
+                          type="number"
+                          min="1"
+                          max="16"
+                          value={adults}
+                          onChange={(e) => setAdults(Math.max(1, Number(e.target.value) || 1))}
+                          className="mt-1 w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gold"
+                        />
+                      </label>
+                      <label className="text-[11px] text-white/65 block">
+                        Children
+                        <input
+                          type="number"
+                          min="0"
+                          max="12"
+                          value={children}
+                          onChange={(e) => setChildren(Math.max(0, Number(e.target.value) || 0))}
+                          className="mt-1 w-full bg-white/10 border border-white/20 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-gold"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Live Route Path Preview */}
+                  {fullPathNodes.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs bg-white/5 border border-white/10 rounded-2xl p-3">
+                      {fullPathNodes.map((n, i) => (
+                        <React.Fragment key={`${n.id}-${i}`}>
+                          <span className="px-2.5 py-1 rounded-full bg-white/10 text-white font-medium">
+                            {n.id === "katunayake" ? "✈ Katunayake" : `${n.shortName} (${n.nights}n)`}
+                          </span>
+                          {i < fullPathNodes.length - 1 && <span className="text-gold">→</span>}
+                        </React.Fragment>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="space-y-4 pt-4 border-t border-white/10">
+                    <div>
+                      <span className="font-display font-bold text-lg text-gold-light block">
+                        Confirm Hotel &amp; Trip Rate via Chat
+                      </span>
+                      <span className="text-xs text-white/70 block mt-0.5 leading-relaxed">
+                        Download your day-by-day PDF itinerary or confirm live seasonal rates with our team via chat.
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <button
+                        type="button"
+                        disabled={stops.length === 0}
+                        onClick={() => setPdfOpen(true)}
+                        className="w-full bg-white hover:bg-gold-light text-ink font-display font-bold text-[11.5px] uppercase tracking-wider px-4 py-3.5 rounded-full inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-40 shadow-lg whitespace-nowrap"
+                      >
+                        <span>Download Itinerary</span>
+                      </button>
+                      <a
+                        href={whatsappPlanUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full bg-[#25D366] hover:bg-[#22c35e] text-white font-display font-semibold text-[11.5px] uppercase tracking-wider px-4 py-3.5 rounded-full inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+                      >
+                        {I.whatsapp("w-4 h-4 shrink-0")}
+                        <span>Chat on WhatsApp</span>
+                      </a>
+                      <button
+                        type="button"
+                        disabled={stops.length === 0}
+                        onClick={handleRequestQuote}
+                        className="w-full bg-gold hover:bg-gold-light text-ink font-display font-semibold text-[11.5px] uppercase tracking-wider px-4 py-3.5 rounded-full inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-40 whitespace-nowrap"
+                      >
+                        <span>Email Plan</span>
+                        {I.arrow("w-4 h-4 shrink-0")}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* AI-Explained PDF Itinerary Preview & Download Modal */}
+          <ItineraryPdfModal
+            isOpen={pdfOpen}
+            onClose={() => setPdfOpen(false)}
+            stops={stops}
+            placeMap={placeMap}
+            fullPathNodes={fullPathNodes}
+            legStats={legStats}
+            includeAirport={includeAirport}
+            tier={tier}
+            adults={adults}
+            children={children}
+            planSummary={stops.length > 0 ? buildPlanSummary() : ""}
+            whatsappPlanUrl={whatsappPlanUrl}
+            onEmailPlan={handleRequestQuote}
+          />
+        </section>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Day Tours Section                                                   */
+    /* ------------------------------------------------------------------ */
+    const ToursSection = ({ fmt, query, setQuery, onEnquire }) => {
+      const list = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        return q
+          ? DATA.tours.filter((t) => (t.title + " " + t.keywords + " " + t.departs).toLowerCase().includes(q))
+          : DATA.tours;
+      }, [query]);
+
+      return (
+        <section id="tours" className="bg-sand text-ink py-20 sm:py-28">
+          <div className="max-w-7xl mx-auto px-5 lg:px-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+              <div>
+                <p className="text-xs uppercase tracking-[0.3em] text-ocean font-semibold">Day tours &amp; excursions</p>
+                <h2 className="font-display font-bold text-3xl sm:text-5xl mt-3">Popular experiences</h2>
+              </div>
+              <div className="flex items-center bg-white rounded-full border border-ink/10 pl-4 pr-1.5 py-1.5 w-full md:w-96 shadow-sm">
+                {I.search("w-4 h-4 text-ink/40")}
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search tours…"
+                  aria-label="Search tours"
+                  className="flex-1 min-w-0 px-3 py-1.5 text-sm bg-transparent focus:outline-none"
+                />
+                {query && (
+                  <button onClick={() => setQuery("")} className="text-xs text-ink/50 px-3">
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {list.length === 0 ? (
+              <div className="bg-white rounded-3xl p-12 text-center">
+                <p className="font-display font-semibold text-xl">No tours found for "{query}"</p>
+                <button onClick={() => setQuery("")} className="mt-4 bg-ink text-white text-sm px-5 py-2.5 rounded-full">
+                  Show all tours
+                </button>
+              </div>
+            ) : (
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                {list.map((t) => (
+                  <article key={t.id} className="zoom-card bg-white rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-shadow flex flex-col">
+                    <div className="relative h-56 overflow-hidden">
+                      <img src={t.image} alt={t.title} loading="lazy" className="w-full h-full object-cover" />
+                      <span className="absolute top-4 left-4 bg-white/95 text-ink text-[11px] font-semibold px-3 py-1 rounded-full">
+                        {t.tag}
+                      </span>
+                    </div>
+                    <div className="p-6 flex-1 flex flex-col">
+                      <h3 className="font-display font-semibold text-lg leading-snug">{t.title}</h3>
+                      <div className="mt-3 space-y-1.5 text-sm text-ink/65">
+                        <p className="flex items-center gap-2">{I.clock("w-4 h-4 text-ocean")} {t.duration}</p>
+                        <p className="flex items-center gap-2">{I.pin("w-4 h-4 text-ocean")} Departs: {t.departs}</p>
+                      </div>
+                      <div className="mt-auto pt-5 flex items-end justify-between">
+                        <div>
+                          <span className="text-xs text-ink/50 block">From</span>
+                          <span className="font-display font-bold text-2xl">{fmt(t.price)}</span>
+                          <span className="text-xs text-ink/50"> / person</span>
+                        </div>
+                        <button
+                          onClick={() => onEnquire(t.title)}
+                          className="bg-ink hover:bg-ocean text-white text-xs font-semibold uppercase tracking-wider px-4 py-2.5 rounded-full inline-flex items-center gap-2 transition-colors"
+                        >
+                          Book {I.arrow("w-3.5 h-3.5")}
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Traveller Types                                                     */
+    /* ------------------------------------------------------------------ */
+    const Experiences = ({ onEnquire }) => (
+      <section id="experiences" className="bg-white text-ink py-20 sm:py-28">
+        <div className="max-w-7xl mx-auto px-5 lg:px-10">
+          <div className="text-center max-w-2xl mx-auto mb-12">
+            <p className="text-xs uppercase tracking-[0.3em] text-ocean font-semibold">Made for you</p>
+            <h2 className="font-display font-bold text-3xl sm:text-5xl mt-3">Whoever you travel with</h2>
+            <p className="mt-4 text-ink/60">Every GoLanka journey is private and tailor-made around the people you love — or just you.</p>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {DATA.travellerTypes.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => onEnquire(null, t.title)}
+                className="group text-left rounded-3xl border border-ink/10 p-7 hover:border-ocean hover:shadow-xl transition-all bg-sand/50 hover:bg-white"
+              >
+                <span className="w-14 h-14 rounded-2xl bg-ocean/10 text-ocean flex items-center justify-center group-hover:bg-ocean group-hover:text-white transition-colors">
+                  {I[t.icon]("w-7 h-7")}
+                </span>
+                <h3 className="font-display font-semibold text-lg mt-5">{t.title}</h3>
+                <p className="text-sm text-ink/60 mt-2 leading-relaxed">{t.text}</p>
+                <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ocean">
+                  Plan this trip {I.arrow("w-3.5 h-3.5")}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+
+    /* ------------------------------------------------------------------ */
+    /* Packages                                                            */
+    /* ------------------------------------------------------------------ */
+    const Packages = ({ onEnquire }) => (
+      <section id="packages" className="bg-forest py-20 sm:py-28 relative overflow-hidden">
+        <div className="absolute -bottom-40 -right-40 w-[520px] h-[520px] rounded-full bg-gold/10 blur-3xl pointer-events-none" />
+        <div className="max-w-7xl mx-auto px-5 lg:px-10 relative">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+            <div>
+              <p className="text-xs uppercase tracking-[0.3em] text-gold font-semibold">Private tour packages</p>
+              <h2 className="font-display font-bold text-3xl sm:text-5xl mt-3">Choose your journey</h2>
+            </div>
+            <p className="text-white/65 text-sm max-w-sm">
+              Every package is tailored to your dates &amp; hotel choice — chat with us to confirm live seasonal rates.
+            </p>
+          </div>
+          <div className="grid lg:grid-cols-3 gap-6">
+            {DATA.packages.map((p) => (
+              <div
+                key={p.id}
+                className={`rounded-3xl p-7 sm:p-8 flex flex-col ${
+                  p.featured ? "bg-white text-ink shadow-2xl lg:-translate-y-3" : "bg-forest-2 border border-white/10"
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className={`text-[11px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full ${p.featured ? "bg-gold text-ink" : "bg-white/10 text-gold-light"}`}>
+                    {p.badge}
+                  </span>
+                  <span className={`text-sm font-semibold ${p.featured ? "text-ink/60" : "text-white/60"}`}>
+                    {p.days} days / {p.nights} nights
+                  </span>
+                </div>
+                <h3 className="font-display font-bold text-2xl mt-5">{p.title}</h3>
+                <p className={`text-xs mt-3 leading-relaxed ${p.featured ? "text-ocean" : "text-white/55"}`}>
+                  {p.stops.join(" → ")}
+                </p>
+                <ul className="mt-6 space-y-2.5 text-sm">
+                  {p.includes.map((inc) => (
+                    <li key={inc} className="flex items-start gap-2.5">
+                      <span className={p.featured ? "text-ocean" : "text-gold"}>{I.check("w-4 h-4 mt-0.5")}</span>
+                      <span className={p.featured ? "text-ink/80" : "text-white/80"}>{inc}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className={`mt-auto pt-7 flex items-center justify-between gap-3 border-t ${p.featured ? "border-ink/10" : "border-white/10"} mt-8`}>
+                  <div>
+                    <span className={`text-xs block ${p.featured ? "text-ink/55" : "text-white/55"}`}>Custom Rate</span>
+                    <span className={`font-display font-semibold text-base ${p.featured ? "text-ink" : "text-gold-light"}`}>
+                      Confirm via chat
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => onEnquire(p.title)}
+                    className={`text-xs font-semibold uppercase tracking-wider px-5 py-3 rounded-full transition-colors ${
+                      p.featured ? "bg-ink text-white hover:bg-ocean" : "bg-gold text-ink hover:bg-gold-light"
+                    }`}
+                  >
+                    Chat / Enquire
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+
+    /* ------------------------------------------------------------------ */
+    /* Reviews                                                             */
+    /* ------------------------------------------------------------------ */
+    const Reviews = () => (
+      <section id="reviews" className="bg-sand text-ink py-20 sm:py-28">
+        <div className="max-w-7xl mx-auto px-5 lg:px-10">
+          <div className="text-center mb-12">
+            <p className="text-xs uppercase tracking-[0.3em] text-ocean font-semibold">Guest stories</p>
+            <h2 className="font-display font-bold text-3xl sm:text-5xl mt-3">Loved by travellers worldwide</h2>
+          </div>
+          <div className="grid md:grid-cols-3 gap-6">
+            {DATA.testimonials.map((r) => (
+              <figure key={r.name} className="bg-white rounded-3xl p-7 shadow-sm flex flex-col">
+                <div className="flex text-gold">{[0, 1, 2, 3, 4].map((i) => <span key={i}>{I.star("w-4 h-4")}</span>)}</div>
+                <blockquote className="mt-4 text-ink/75 leading-relaxed flex-1">“{r.text}”</blockquote>
+                <figcaption className="mt-6 pt-5 border-t border-ink/10 flex items-center gap-3">
+                  <span className="w-11 h-11 rounded-full bg-sand-2 flex items-center justify-center text-xl">{r.flag}</span>
+                  <div>
+                    <p className="font-display font-semibold text-sm">{r.name}</p>
+                    <p className="text-xs text-ink/50">{r.country} · {r.trip}</p>
+                  </div>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+
+    /* ------------------------------------------------------------------ */
+    /* Enquiry Form                                                        */
+    /* ------------------------------------------------------------------ */
+    const Contact = ({ prefill }) => {
+      const [form, setForm] = useState({
+        name: "",
+        email: "",
+        country: "United Kingdom",
+        dates: "",
+        adults: 2,
+        children: 0,
+        style: "Couples & Honeymoon",
+        interest: "Classic Sri Lanka Loop",
+        message: ""
+      });
+      const [sent, setSent] = useState(false);
+
+      useEffect(() => {
+        if (prefill) {
+          setForm((f) => ({
+            ...f,
+            ...(prefill.interest ? { interest: prefill.interest } : {}),
+            ...(prefill.style ? { style: prefill.style } : {}),
+            ...(prefill.adults ? { adults: prefill.adults } : {}),
+            ...(prefill.children !== undefined ? { children: prefill.children } : {}),
+            ...(prefill.message ? { message: prefill.message } : {})
+          }));
+        }
+      }, [prefill]);
+
+      const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+      const input = "w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm placeholder-white/40 focus:outline-none focus:border-gold";
+      const interests = [
+        "Custom Route Plan (Built on Map)",
+        ...DATA.packages.map((p) => p.title),
+        ...DATA.tours.map((t) => t.title),
+        "Custom 9-Stop Loop / Not sure yet"
+      ];
+
+      return (
+        <section id="contact" className="relative py-20 sm:py-28 overflow-hidden">
+          <img src="./assets/images/nuwara-eliya.jpg" alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-forest/90" />
+          <div className="relative max-w-7xl mx-auto px-5 lg:px-10 grid lg:grid-cols-12 gap-12">
+            <div className="lg:col-span-5">
+              <p className="text-xs uppercase tracking-[0.3em] text-gold font-semibold">Start planning</p>
+              <h2 className="font-display font-bold text-3xl sm:text-5xl mt-3 leading-tight">Let's create your Sri Lanka story</h2>
+              <p className="mt-5 text-white/70 leading-relaxed">
+                Tell us a little about your dream trip. A local travel expert will reply within 24 hours with a free, no-obligation itinerary and quote.
+              </p>
+              <div className="mt-8 space-y-4">
+                <a href={`https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}`} className="flex items-center gap-4 glass-card rounded-2xl p-4 hover:bg-white/25 transition-colors">
+                  <span className="w-11 h-11 rounded-full bg-[#25D366] flex items-center justify-center">{I.whatsapp("w-5 h-5")}</span>
+                  <div>
+                    <p className="text-xs text-white/70">WhatsApp us</p>
+                    <p className="font-semibold">{DATA.brand.whatsapp}</p>
+                  </div>
+                </a>
+                <a href={`mailto:${DATA.brand.email}`} className="flex items-center gap-4 glass-card rounded-2xl p-4 hover:bg-white/25 transition-colors">
+                  <span className="w-11 h-11 rounded-full bg-gold text-ink flex items-center justify-center">{I.chat("w-5 h-5")}</span>
+                  <div>
+                    <p className="text-xs text-white/70">Email</p>
+                    <p className="font-semibold">{DATA.brand.email}</p>
+                  </div>
+                </a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-7">
+              {sent ? (
+                <div className="glass-dark rounded-3xl p-10 text-center fade-up">
+                  <span className="w-16 h-16 mx-auto rounded-full bg-gold text-ink flex items-center justify-center">{I.check("w-8 h-8")}</span>
+                  <h3 className="font-display font-bold text-2xl mt-6">Bohoma sthuthi, {form.name.split(" ")[0] || "traveller"}!</h3>
+                  <p className="text-white/70 mt-3">
+                    Thank you for your enquiry about <strong className="text-gold-light">{form.interest}</strong>. We'll email {form.email} within 24 hours.
+                  </p>
+                  <button onClick={() => setSent(false)} className="mt-7 text-sm font-semibold text-gold hover:underline">
+                    Send another enquiry
+                  </button>
+                </div>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (DATA.brand.sendEmailLeadViaFormSubmit && DATA.brand.email) {
+                      fetch(`https://formsubmit.co/ajax/${encodeURIComponent(DATA.brand.email)}`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", Accept: "application/json" },
+                        body: JSON.stringify({
+                          _subject: `New GoLanka Enquiry — ${form.interest}`,
+                          ...form
+                        }),
+                        keepalive: true
+                      }).catch(() => {});
+                    }
+                    setSent(true);
+                  }}
+                  className="glass-dark rounded-3xl p-6 sm:p-9 grid sm:grid-cols-2 gap-4"
+                >
+                  <input required className={input} placeholder="Full name" value={form.name} onChange={set("name")} />
+                  <input required type="email" className={input} placeholder="Email address" value={form.email} onChange={set("email")} />
+                  <select className={input} value={form.country} onChange={set("country")}>
+                    {["United Kingdom", "India", "Germany", "France", "Netherlands", "Italy", "Switzerland", "Australia", "New Zealand", "Other"].map((c) => (
+                      <option key={c} className="text-ink">{c}</option>
+                    ))}
+                  </select>
+                  <input className={input} placeholder="Travel dates (e.g. Feb 2027)" value={form.dates} onChange={set("dates")} />
+                  <div className="grid grid-cols-2 gap-4">
+                    <label className="text-xs text-white/60">
+                      Adults<input type="number" min="1" className={input + " mt-1"} value={form.adults} onChange={set("adults")} />
+                    </label>
+                    <label className="text-xs text-white/60">
+                      Children<input type="number" min="0" className={input + " mt-1"} value={form.children} onChange={set("children")} />
+                    </label>
+                  </div>
+                  <label className="text-xs text-white/60">
+                    Travel style
+                    <select className={input + " mt-1"} value={form.style} onChange={set("style")}>
+                      {DATA.travellerTypes.map((t) => <option key={t.id} className="text-ink">{t.title}</option>)}
+                    </select>
+                  </label>
+                  <label className="sm:col-span-2 text-xs text-white/60">
+                    I'm interested in
+                    <select className={input + " mt-1"} value={form.interest} onChange={set("interest")}>
+                      {interests.map((t) => <option key={t} className="text-ink">{t}</option>)}
+                    </select>
+                  </label>
+                  <textarea rows="3" className={input + " sm:col-span-2"} placeholder="Tell us more: special occasions, hotel style, must-see places…" value={form.message} onChange={set("message")} />
+                  <button type="submit" className="sm:col-span-2 bg-gold hover:bg-gold-light text-ink font-semibold uppercase tracking-wider text-sm py-4 rounded-full transition-colors">
+                    Get my free itinerary
+                  </button>
+                  <p className="sm:col-span-2 text-center text-[11px] text-white/45">No payment required · Reply within 24 hours · Your data is never shared</p>
+                </form>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Footer                                                              */
+    /* ------------------------------------------------------------------ */
+    const Footer = () => (
+      <footer className="bg-[#07150f] pt-16 pb-8 border-t border-white/5">
+        <div className="max-w-7xl mx-auto px-5 lg:px-10">
+          <div className="grid md:grid-cols-4 gap-10 pb-12 border-b border-white/10">
+            <div className="md:col-span-2">
+              <Logo />
+              <p className="mt-4 text-white/55 text-sm max-w-sm leading-relaxed">
+                {DATA.brand.sub}. Crafted by local experts who love sharing their island with the world.
+              </p>
+              <div className="mt-6 flex gap-2">
+                {SOCIALS.map((s) => (
+                  <a key={s.key} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label} className="w-9 h-9 rounded-full bg-white/10 hover:bg-gold hover:text-ink flex items-center justify-center transition-colors">
+                    {I[s.key]("w-4 h-4")}
+                  </a>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h4 className="font-display font-semibold text-sm mb-4">Classic route</h4>
+              <ul className="space-y-2 text-sm text-white/55">
+                {DATA.route.filter((s) => !s.hidePin).map((s) => (
+                  <li key={s.id}><a href="#route" className="hover:text-gold">{s.name}</a></li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <h4 className="font-display font-semibold text-sm mb-4">Company</h4>
+              <ul className="space-y-2 text-sm text-white/55">
+                <li><a href="#packages" className="hover:text-gold">Tour packages</a></li>
+                <li><a href="#tours" className="hover:text-gold">Day tours</a></li>
+                <li><a href="#reviews" className="hover:text-gold">Reviews</a></li>
+                <li><a href="#contact" className="hover:text-gold">Contact us</a></li>
+              </ul>
+            </div>
+          </div>
+          <div className="pt-8 flex flex-col sm:flex-row justify-between gap-3 text-xs text-white/40">
+            <p>© {new Date().getFullYear()} GoLanka Travels. All rights reserved.</p>
+            <p>Made with ♥ in Sri Lanka</p>
+          </div>
+        </div>
+      </footer>
+    );
+
+    /* ------------------------------------------------------------------ */
+    /* App                                                                 */
+    /* ------------------------------------------------------------------ */
+    const App = () => {
+      const [currency, setCurrency] = useState(() => localStorage.getItem("golanka_currency") || "EUR");
+      const [query, setQuery] = useState("");
+      const [prefill, setPrefill] = useState(null);
+
+      useEffect(() => { localStorage.setItem("golanka_currency", currency); }, [currency]);
+
+      const fmt = (eur) => {
+        const c = DATA.currencies[currency];
+        const locale = currency === "INR" ? "en-IN" : "en-GB";
+        return `${c.symbol}${Math.round(eur * c.rate).toLocaleString(locale)}`;
+      };
+
+      const onEnquire = (interest, style) => {
+        setPrefill({ interest, style, t: Date.now() });
+        scrollToId("contact");
+      };
+
+      const onUseCustomRoute = (payload) => {
+        setPrefill({ ...payload, t: Date.now() });
+        scrollToId("contact");
+      };
+
+      return (
+        <>
+          <Navbar currency={currency} setCurrency={setCurrency} />
+          <main>
+            <Hero />
+            <TrustStrip />
+            <RouteSection />
+            <CustomRoutePlanner onUseCustomRoute={onUseCustomRoute} />
+            <ToursSection fmt={fmt} query={query} setQuery={setQuery} onEnquire={onEnquire} />
+            <Experiences onEnquire={onEnquire} />
+            <Packages onEnquire={onEnquire} />
+            <Reviews />
+            <Contact prefill={prefill} />
+          </main>
+          <Footer />
+          <a
+            href={`https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}`}
+            aria-label="Chat on WhatsApp"
+            className="no-print fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-2xl hover:scale-105 transition-transform"
+          >
+            {I.whatsapp("w-6 h-6 sm:w-7 sm:h-7")}
+          </a>
+        </>
+      );
+    };
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
