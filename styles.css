@@ -1,0 +1,250 @@
+/* ==========================================================================
+   GoLanka Travels — Design System
+   Clean aerial-photo hero + frosted glass cards + warm sand & deep forest
+   ========================================================================== */
+
+:root {
+  --forest: #0b1f1a;
+  --forest-2: #12302a;
+  --ocean: #0e7c86;
+  --sand: #f8f5ef;
+  --gold: #e9b949;
+  --gold-2: #f4d27a;
+  --ink: #12201c;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--forest);
+  color: #ffffff;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  overflow-x: clip;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: 'Montserrat', 'Poppins', 'Inter', sans-serif;
+}
+
+::-webkit-scrollbar { width: 9px; }
+::-webkit-scrollbar-track { background: var(--forest); }
+::-webkit-scrollbar-thumb { background: rgba(233, 185, 73, 0.45); border-radius: 999px; }
+
+/* Frosted Glass Cards matching the reference screenshot */
+.glass-card {
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+.glass-search {
+  background: rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+.glass-dark {
+  background: rgba(11, 31, 26, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Subtle aerial hero drift */
+@keyframes drift {
+  0%   { transform: scale(1.03) translate3d(0, 0, 0); }
+  50%  { transform: scale(1.08) translate3d(-0.8%, -0.8%, 0); }
+  100% { transform: scale(1.03) translate3d(0, 0, 0); }
+}
+.animate-drift {
+  animation: drift 32s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.delay-1 { animation-delay: 0.08s; }
+.delay-2 { animation-delay: 0.16s; }
+.delay-3 { animation-delay: 0.24s; }
+
+/* Route Map Animations */
+@keyframes pinPulse {
+  0%   { transform: scale(1); opacity: 0.85; }
+  80%  { transform: scale(2.5); opacity: 0; }
+  100% { opacity: 0; }
+}
+.pin-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pinPulse 2s ease-out infinite;
+}
+
+@keyframes dash {
+  to { stroke-dashoffset: -40; }
+}
+.route-line {
+  stroke-dasharray: 6 6;
+  animation: dash 2.5s linear infinite;
+}
+
+/* Card hover image zoom */
+.zoom-card img {
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.zoom-card:hover img {
+  transform: scale(1.07);
+}
+
+/* Timeline vertical line */
+.timeline-item::before {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 44px;
+  bottom: -8px;
+  width: 2px;
+  background: linear-gradient(to bottom, rgba(14, 124, 134, 0.5), rgba(14, 124, 134, 0.1));
+}
+.timeline-item:last-child::before { display: none; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+/* Real Interactive Map (Leaflet) styling */
+.golanka-map .leaflet-container {
+  font-family: 'Inter', sans-serif;
+  background: #aadaff;
+  z-index: 1;
+}
+
+.golanka-map .leaflet-control-attribution {
+  font-size: 9px;
+  background: rgba(255, 255, 255, 0.78) !important;
+  padding: 1px 6px !important;
+}
+
+.golanka-pin-wrap {
+  background: transparent !important;
+  border: none !important;
+}
+
+.golanka-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transform: translate(-14px, -14px);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.golanka-pin-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  border: 2px solid #ffffff;
+  transition: transform 0.18s ease;
+}
+
+.golanka-pin:hover .golanka-pin-dot {
+  transform: scale(1.14);
+}
+
+.golanka-pin-label {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* PDF Itinerary Dossier & Print Support */
+.pdf-avoid-break {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@media print {
+  .html2pdf__page-break {
+    break-before: page !important;
+    page-break-before: always !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+    color: #12201c !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .pdf-print-sheet,
+  .pdf-print-sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print,
+  header,
+  footer,
+  section:not(#planner) {
+    display: none !important;
+  }
+  #planner {
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    background: #ffffff !important;
+  }
+  .pdf-print-overlay {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  .pdf-print-overlay > div {
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+  .pdf-print-overlay:not(.is-lead-unlocked) .pdf-print-sheet {
+    display: none !important;
+  }
+  .pdf-print-sheet {
+    box-shadow: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+}
