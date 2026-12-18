@@ -234,65 +234,91 @@
       { key: "whatsapp", label: "WhatsApp", href: `https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}` }
     ];
 
+    const PAGES = [
+      { id: "home", label: "HOME", short: "Home" },
+      { id: "route", label: "CLASSIC ROUTE", short: "Route" },
+      { id: "plan", label: "PLAN TRIP", short: "Plan Trip" },
+      { id: "tours", label: "TOURS & CONTACT", short: "Tours" }
+    ];
+
     /* ------------------------------------------------------------------ */
     /* Brand Logo                                                          */
     /* ------------------------------------------------------------------ */
-    const Logo = () => (
-      <a href="#top" className="inline-flex items-center group focus:outline-none">
-        <span className="font-display font-semibold tracking-[0.12em] text-sm sm:text-base uppercase text-white">
+    const Logo = ({ onNavigate }) => (
+      <a
+        href="#home"
+        onClick={(e) => { e.preventDefault(); onNavigate("home"); }}
+        className="inline-flex items-center group focus:outline-none shrink-0"
+      >
+        <span className="font-display font-semibold tracking-[0.1em] sm:tracking-[0.12em] text-[13px] sm:text-base uppercase text-white whitespace-nowrap">
           GOLANKA <span className="text-gold-light">TRAVELS</span>
         </span>
       </a>
     );
 
     /* ------------------------------------------------------------------ */
-    /* Minimalist Reference-Style Navbar                                   */
+    /* Minimalist 4-Page Navbar                                            */
     /* ------------------------------------------------------------------ */
-    const Navbar = ({ currency, setCurrency }) => {
+    const Navbar = ({ activePage, onNavigate, stopCount, currency, setCurrency }) => {
       const [scrolled, setScrolled] = useState(false);
       const [open, setOpen] = useState(false);
 
       useEffect(() => {
-        const onScroll = () => setScrolled(window.scrollY > 40);
+        const onScroll = () => setScrolled(window.scrollY > 30);
         window.addEventListener("scroll", onScroll, { passive: true });
         return () => window.removeEventListener("scroll", onScroll);
       }, []);
 
-      const links = [
-        ["EXPERIENCES", "experiences"],
-        ["ROUTE", "route"],
-        ["PLAN TRIP", "planner"],
-        ["TOURS", "tours"],
-        ["PACKAGES", "packages"],
-        ["REVIEWS", "reviews"],
-        ["CONTACT", "contact"]
-      ];
+      const solidHeader = scrolled || activePage !== "home";
 
       return (
         <header
           className={`fixed top-0 inset-x-0 z-40 transition-all duration-300 ${
-            scrolled ? "glass-dark py-3 shadow-xl" : "py-4 sm:py-7"
+            solidHeader ? "glass-dark py-3 shadow-xl border-b border-white/10" : "py-4 sm:py-6"
           }`}
         >
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-14 flex items-center justify-between gap-3">
-            <Logo />
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-14 flex items-center justify-between gap-2">
+            <Logo onNavigate={onNavigate} />
 
-            {/* Clean uppercase navigation matching reference */}
-            <nav className="hidden lg:flex items-center gap-7 xl:gap-8 pt-0.5 text-[12px] font-medium tracking-[0.12em] uppercase text-white/95">
-              {links.map(([label, id]) => (
-                <a
-                  key={label}
-                  href={`#${id}`}
-                  className="hover:text-gold-light transition-colors whitespace-nowrap"
-                >
-                  {label}
-                </a>
-              ))}
+            {/* Desktop 4-Page Navigation */}
+            <nav className="hidden lg:flex items-center gap-7 xl:gap-8 text-[12px] font-medium tracking-[0.12em] uppercase text-white/95">
+              {PAGES.map((p) => {
+                const isActive = activePage === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => onNavigate(p.id)}
+                    className={`relative py-1 transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
+                      isActive ? "text-gold-light font-bold" : "text-white/85 hover:text-gold-light"
+                    }`}
+                  >
+                    <span>{p.label}</span>
+                    {p.id === "plan" && stopCount > 0 && (
+                      <span className="px-1.5 py-0.5 rounded-full bg-gold text-ink text-[10px] font-bold leading-none">
+                        {stopCount}
+                      </span>
+                    )}
+                    {isActive && (
+                      <span className="absolute -bottom-1 inset-x-0 h-0.5 rounded-full bg-gold" />
+                    )}
+                  </button>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => onNavigate("tours", "contact")}
+                className="bg-gold hover:bg-gold-light text-ink font-display font-bold text-[11px] uppercase tracking-wider px-4 py-2 rounded-full transition-colors whitespace-nowrap"
+              >
+                Free Quote
+              </button>
+
               <select
                 aria-label="Currency"
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value)}
-                className="bg-white/10 border border-white/25 rounded-full text-[11px] font-semibold px-2.5 py-1 focus:outline-none cursor-pointer hover:bg-white/20 transition-colors"
+                className="bg-white/10 border border-white/25 rounded-full text-[11px] font-semibold px-2.5 py-1.5 focus:outline-none cursor-pointer hover:bg-white/20 transition-colors"
               >
                 {Object.keys(DATA.currencies).map((c) => (
                   <option key={c} value={c} className="text-ink">
@@ -302,8 +328,8 @@
               </select>
             </nav>
 
-            {/* Mobile Hamburger matching phone screenshot */}
-            <div className="flex lg:hidden items-center gap-2.5">
+            {/* Mobile Header Controls */}
+            <div className="flex lg:hidden items-center gap-2 shrink-0">
               <select
                 aria-label="Currency"
                 value={currency}
@@ -321,30 +347,37 @@
                 className="p-1.5 text-white hover:text-gold-light transition-colors"
                 aria-label="Toggle Menu"
               >
-                {open ? I.close("w-6 h-6") : I.menu("w-7 h-7")}
+                {open ? I.close("w-6 h-6") : I.menu("w-6 h-6")}
               </button>
             </div>
           </div>
 
           {open && (
             <div className="lg:hidden mx-4 mt-2.5 glass-dark rounded-2xl p-3 space-y-1 shadow-2xl border border-white/15">
-              {links.map(([label, id]) => (
-                <a
-                  key={label}
-                  href={`#${id}`}
-                  onClick={() => setOpen(false)}
-                  className="block px-4 py-3 rounded-xl text-xs tracking-widest font-semibold hover:bg-white/10 active:bg-white/15"
+              {PAGES.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => { setOpen(false); onNavigate(p.id); }}
+                  className={`w-full text-left flex items-center justify-between px-4 py-3 rounded-xl text-xs tracking-widest font-semibold ${
+                    activePage === p.id ? "bg-gold/20 text-gold-light" : "hover:bg-white/10"
+                  }`}
                 >
-                  {label}
-                </a>
+                  <span>{p.label}</span>
+                  {p.id === "plan" && stopCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-gold text-ink text-[10px] font-bold">
+                      {stopCount} stops
+                    </span>
+                  )}
+                </button>
               ))}
-              <a
-                href="#planner"
-                onClick={() => setOpen(false)}
-                className="block text-center mt-2 px-4 py-3 rounded-xl bg-gold text-ink text-xs tracking-widest font-display font-bold uppercase"
+              <button
+                type="button"
+                onClick={() => { setOpen(false); onNavigate("tours", "contact"); }}
+                className="w-full text-center mt-2 px-4 py-3 rounded-xl bg-gold text-ink text-xs tracking-widest font-display font-bold uppercase"
               >
-                ✦ Build Custom Route
-              </a>
+                ✦ Get Free Quote
+              </button>
             </div>
           )}
         </header>
@@ -352,11 +385,57 @@
     };
 
     /* ------------------------------------------------------------------ */
+    /* Mobile Sticky Bottom 4-Page Bar (Zero Long Scrolling!)              */
+    /* ------------------------------------------------------------------ */
+    const MobileBottomNav = ({ activePage, onNavigate, stopCount }) => {
+      const items = [
+        { id: "home", label: "Home", icon: (c) => <svg className={c} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg> },
+        { id: "route", label: "Route", icon: (c) => I.pin(c) },
+        { id: "plan", label: "Plan Trip", icon: (c) => I.sliders(c), badge: stopCount },
+        { id: "tours", label: "Tours", icon: (c) => I.chat(c) }
+      ];
+      return (
+        <nav
+          aria-label="Mobile page navigation"
+          className="no-print lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#071813]/95 backdrop-blur-lg border-t border-white/15 px-2 py-1.5"
+        >
+          <div className="grid grid-cols-4 gap-1 max-w-md mx-auto">
+            {items.map((it) => {
+              const active = activePage === it.id;
+              return (
+                <button
+                  key={it.id}
+                  type="button"
+                  onClick={() => onNavigate(it.id)}
+                  className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl transition-colors ${
+                    active ? "text-gold-light bg-white/10" : "text-white/65 hover:text-white"
+                  }`}
+                >
+                  <span className="relative">
+                    {it.icon("w-5 h-5")}
+                    {it.badge > 0 && (
+                      <span className="absolute -top-1.5 -right-2.5 px-1.5 py-[1px] rounded-full bg-gold text-ink text-[9px] font-bold leading-none">
+                        {it.badge}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-[10px] font-display font-semibold mt-0.5 tracking-wide">
+                    {it.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
     /* Hero Section                                                        */
     /* ------------------------------------------------------------------ */
-    const Hero = () => {
+    const Hero = ({ onNavigate }) => {
       return (
-        <section id="top" className="relative min-h-[100svh] flex flex-col justify-end lg:justify-center overflow-hidden">
+        <section id="top" className="relative min-h-[92svh] sm:min-h-[100svh] flex flex-col justify-end lg:justify-center overflow-hidden">
           {/* Full-Bleed Coastal Aerial Background */}
           <img
             src="./assets/images/hero.jpg"
@@ -374,7 +453,7 @@
                 GoLanka Travels · Private Journeys · Authentic Experiences
               </p>
 
-              <h1 className="fade-up delay-1 font-display font-bold text-[30px] sm:text-5xl lg:text-[58px] leading-[1.08] tracking-tight text-white drop-shadow-sm">
+              <h1 className="fade-up delay-1 font-display font-bold text-[28px] sm:text-5xl lg:text-[58px] leading-[1.08] tracking-tight text-white drop-shadow-sm">
                 Discover the Pearl of the Indian Ocean
               </h1>
 
@@ -386,7 +465,8 @@
               <div className="fade-up delay-3 mt-6 sm:mt-8 space-y-4 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
                 <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-4">
                   <button
-                    onClick={() => scrollToId("route")}
+                    type="button"
+                    onClick={() => onNavigate("route")}
                     className="bg-white text-[#12201c] font-display font-semibold text-[11.5px] sm:text-[13px] uppercase tracking-[0.1em] sm:tracking-[0.12em] px-4 sm:pl-6 sm:pr-5 py-3.5 rounded-full inline-flex items-center justify-center gap-2.5 sm:gap-5 shadow-xl hover:bg-gold-light transition-colors active:scale-95"
                   >
                     <span>EXPLORE</span>
@@ -394,7 +474,8 @@
                   </button>
 
                   <button
-                    onClick={() => scrollToId("planner")}
+                    type="button"
+                    onClick={() => onNavigate("plan")}
                     className="glass-card text-white font-display font-semibold text-[11.5px] sm:text-[13px] uppercase tracking-[0.06em] sm:tracking-[0.1em] px-3.5 sm:px-5 py-3.5 rounded-full inline-flex items-center justify-center gap-2 hover:bg-white/30 transition-colors active:scale-95 whitespace-nowrap"
                   >
                     <span>Plan Route</span>
@@ -435,6 +516,77 @@
                   </a>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+      );
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* Home Page: Quick 3-Card Hub (Jump straight to any section)          */
+    /* ------------------------------------------------------------------ */
+    const HomeHub = ({ onNavigate }) => {
+      const cards = [
+        {
+          page: "route",
+          tag: "Page 2 · Signature Loop",
+          title: "Classic 9-Stop Loop & Packages",
+          desc: "Explore Katunayake, Sigiriya, Kandy, Nuwara Eliya, Yala, Galle, Bentota & Colombo with day-by-day highlights and Google Maps.",
+          image: "./assets/images/sigiriya.jpg",
+          cta: "View Classic Route"
+        },
+        {
+          page: "plan",
+          tag: "Page 3 · Interactive Builder",
+          title: "Design Your Own Route + AI PDF",
+          desc: "Pick your cities, add Booking.com hotel preferences, download an AI-explained day-by-day PDF itinerary, and confirm rates via chat.",
+          image: "./assets/images/ella.jpg",
+          cta: "Build Custom Trip"
+        },
+        {
+          page: "tours",
+          tag: "Page 4 · Excursions & Quote",
+          title: "Day Tours, Travel Styles & Quote",
+          desc: "Browse popular safaris and cultural day tours, or send a direct enquiry for couples, families, solo, or group journeys.",
+          image: "./assets/images/yala.jpg",
+          cta: "Browse Tours & Quote"
+        }
+      ];
+
+      return (
+        <section className="bg-white text-ink py-14 sm:py-20">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
+            <div className="text-center max-w-2xl mx-auto mb-10">
+              <p className="text-xs uppercase tracking-[0.28em] text-ocean font-semibold">Start your journey</p>
+              <h2 className="font-display font-bold text-2xl sm:text-4xl mt-2">Explore Sri Lanka Your Way</h2>
+            </div>
+            <div className="grid md:grid-cols-3 gap-5 sm:gap-6">
+              {cards.map((c) => (
+                <button
+                  key={c.page}
+                  type="button"
+                  onClick={() => onNavigate(c.page)}
+                  className="zoom-card group text-left rounded-3xl overflow-hidden bg-sand border border-ink/10 hover:border-ocean hover:shadow-xl transition-all flex flex-col"
+                >
+                  <div className="relative h-44 w-full overflow-hidden">
+                    <img src={c.image} alt={c.title} className="w-full h-full object-cover" />
+                    <span className="absolute top-3 left-3 bg-forest/90 text-gold-light text-[10.5px] font-semibold uppercase tracking-wider px-3 py-1 rounded-full">
+                      {c.tag}
+                    </span>
+                  </div>
+                  <div className="p-5 sm:p-6 flex-1 flex flex-col">
+                    <h3 className="font-display font-bold text-lg text-ink group-hover:text-ocean transition-colors">
+                      {c.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-ink/65 mt-2 leading-relaxed flex-1">
+                      {c.desc}
+                    </p>
+                    <span className="mt-4 inline-flex items-center gap-2 text-xs font-display font-bold uppercase tracking-wider text-ocean">
+                      {c.cta} {I.arrow("w-3.5 h-3.5")}
+                    </span>
+                  </div>
+                </button>
+              ))}
             </div>
           </div>
         </section>
@@ -536,33 +688,34 @@
 
     const RouteSection = () => {
       const [activeIdx, setActiveIdx] = useState(1);
+      const [showMobileMap, setShowMobileMap] = useState(false);
       const route = DATA.route;
       const active = route[activeIdx];
       const totalNights = route.reduce((a, s) => a + s.nights, 0);
 
       return (
-        <section id="route" className="bg-forest py-14 sm:py-28 relative overflow-x-clip">
+        <section id="route" className="bg-forest pt-24 pb-16 sm:pt-32 sm:pb-24 relative overflow-x-clip">
           <div className="absolute -top-40 -left-40 w-[480px] h-[480px] rounded-full bg-ocean/10 blur-3xl pointer-events-none" />
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 relative">
-            <div className="grid lg:grid-cols-2 gap-6 items-end mb-10">
-              <div>
+            <div className="grid lg:grid-cols-2 gap-4 sm:gap-6 items-end mb-7 sm:mb-10">
+              <div className="min-w-0">
                 <p className="text-xs uppercase tracking-[0.3em] text-gold font-semibold">Our signature route</p>
-                <h2 className="font-display font-bold text-3xl sm:text-5xl mt-3 leading-tight">
+                <h2 className="font-display font-bold text-3xl sm:text-5xl mt-2 sm:mt-3 leading-tight">
                   The Classic Sri Lanka Loop
                 </h2>
               </div>
-              <p className="text-white/75 leading-relaxed lg:pl-10">
+              <p className="text-white/75 text-sm sm:text-base leading-relaxed lg:pl-10 min-w-0">
                 Katunayake → Sigiriya → Kandy → Nuwara Eliya → Yala → Galle → Bentota → Colombo → Katunayake ({totalNights} nights / 14 days).
               </p>
             </div>
 
             {/* Route stop selector chips */}
-            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-10">
+            <div className="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-6 sm:mb-10">
               {route.map((s, idx) => (
                 <React.Fragment key={s.id}>
                   <button
                     onClick={() => setActiveIdx(idx)}
-                    className={`shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
+                    className={`shrink-0 px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
                       idx === activeIdx ? "bg-gold text-ink border-gold" : "border-white/20 text-white/85 hover:border-white/50"
                     }`}
                   >
@@ -573,14 +726,31 @@
               ))}
             </div>
 
+            {/* Mobile optional Google Map toggle (keeps mobile page compact) */}
+            <div className="lg:hidden mb-5">
+              <button
+                type="button"
+                onClick={() => setShowMobileMap(!showMobileMap)}
+                className="w-full py-2.5 px-4 rounded-2xl bg-forest-2 border border-white/15 text-xs font-semibold text-gold-light flex items-center justify-between"
+              >
+                <span>{showMobileMap ? "Hide Google Map" : `View ${active.name} on Google Maps`}</span>
+                <span>{showMobileMap ? "▴" : "▾"}</span>
+              </button>
+              {showMobileMap && (
+                <div className="mt-3 rounded-2xl bg-forest-2/80 border border-white/10 p-3">
+                  <RouteMap activeIdx={activeIdx} />
+                </div>
+              )}
+            </div>
+
             <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-stretch">
-              {/* Real Interactive Sri Lanka & Google Map */}
-              <div className="lg:col-span-5 rounded-3xl bg-forest-2/70 border border-white/10 p-4 sm:p-6 flex flex-col justify-between">
+              {/* Real Interactive Sri Lanka & Google Map (Desktop Only) */}
+              <div className="hidden lg:flex lg:col-span-5 min-w-0 rounded-3xl bg-forest-2/70 border border-white/10 p-4 sm:p-6 flex-col justify-between">
                 <RouteMap activeIdx={activeIdx} />
               </div>
 
               {/* Active Stop Detail Card */}
-              <div className="lg:col-span-7 flex">
+              <div className="lg:col-span-7 min-w-0 flex">
                 <div key={active.id} className="fade-up rounded-3xl overflow-hidden bg-white text-ink shadow-2xl w-full flex flex-col">
                   <div className="relative h-52 sm:h-72 shrink-0">
                     <img src={active.image} alt={active.name} className="w-full h-full object-cover" />
@@ -807,6 +977,7 @@
       tier,
       adults,
       children,
+      currency = "USD",
       planSummary,
       whatsappPlanUrl,
       onEmailPlan
@@ -835,7 +1006,7 @@
         setShareStatus(null);
         setLeadGateOpen(false);
         setLeadError("");
-      }, [isOpen, stops, includeAirport, tier, adults, children]);
+      }, [isOpen, stops, includeAirport, tier, adults, children, currency]);
 
       useEffect(() => {
         if (!isOpen) return;
@@ -863,6 +1034,17 @@
       if (!isOpen || !dossier) return null;
 
       const pdfFilename = `GoLanka-Sri-Lanka-${dossier.totalDays}-Day-Itinerary.pdf`;
+
+      // Combined tour transport & guide calculation (shown ONLY inside the PDF in USD + selected currency)
+      const totalLkr = (legStats.totalKm * 130) + (dossier.totalNights * 5000);
+      const usdPrice = Math.round(totalLkr / (DATA.currencies.USD?.lkrRate || 295));
+      const localCurrencyInfo = DATA.currencies[currency] || DATA.currencies.USD;
+      const localPrice = Math.round(totalLkr / (localCurrencyInfo?.lkrRate || 295));
+      const usdPriceLabel = `USD ${usdPrice.toLocaleString("en-US")}`;
+      const localPriceLabel =
+        currency !== "USD"
+          ? `${currency} ${localPrice.toLocaleString(currency === "INR" ? "en-IN" : "en-US")}`
+          : "";
 
       const triggerBlobDownload = (blob, filename) => {
         const url = URL.createObjectURL(blob);
@@ -1004,6 +1186,7 @@
           adults,
           children,
           tier,
+          estimatedPrice: localPriceLabel ? `${usdPriceLabel} / ${localPriceLabel}` : usdPriceLabel,
           hotels: hotelsDetail,
           summary: planSummary || "",
           source,
@@ -1426,6 +1609,28 @@
                       </p>
                     </div>
                   </div>
+
+                  {/* PDF-Only Estimated Price (USD + Selected Currency) */}
+                  <div className="mt-4 rounded-xl bg-white/10 border border-gold/30 p-3.5 flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-wider text-gold font-semibold">
+                        Estimated Transport Cost Only
+                      </p>
+                      <p className="text-[11px] text-white/80 mt-0.5 leading-snug">
+                        Private vehicle, chauffeur-guide &amp; city tours. We will send your hotel charges after finalizing.
+                      </p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="font-display font-bold text-lg text-gold-light leading-tight">
+                        {usdPriceLabel}
+                      </p>
+                      {localPriceLabel && (
+                        <p className="font-display font-bold text-sm text-white leading-tight mt-0.5">
+                          {localPriceLabel}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -1549,7 +1754,7 @@
                       Included in Your Private GoLanka Journey
                     </p>
                     <p className="text-xs text-white/85 leading-relaxed max-w-xl">
-                      Private air-conditioned vehicle, English-speaking licensed chauffeur-guide, all listed city tours, airport pickup &amp; drop-off, government taxes, and 24/7 WhatsApp support. Hotel &amp; seasonal trip rate confirmed directly via chat.
+                      Private air-conditioned vehicle, English-speaking licensed chauffeur-guide, all listed city tours, airport pickup &amp; drop-off, government taxes, and 24/7 WhatsApp support. Transport cost only — we will send your hotel charges after finalizing your stays.
                     </p>
                   </div>
                   <div className="text-xs shrink-0 space-y-1">
@@ -1641,10 +1846,26 @@
       kataragama: { lat: 6.4135, lng: 81.3346, tag: "Sacred Pilgrimage Town", image: "./assets/images/yala.jpg" }
     };
 
-    const CustomRoutePlanner = ({ onUseCustomRoute }) => {
-      const [customPlaces, setCustomPlaces] = useState([]);
+    const CustomRoutePlanner = ({
+      stops,
+      setStops,
+      customPlaces,
+      setCustomPlaces,
+      includeAirport,
+      setIncludeAirport,
+      tier,
+      setTier,
+      adults,
+      setAdults,
+      children,
+      setChildren,
+      currency,
+      onUseCustomRoute,
+      onSyncSummary
+    }) => {
       const [manualCityName, setManualCityName] = useState("");
       const [manualCityNights, setManualCityNights] = useState(2);
+      const [showMobileMap, setShowMobileMap] = useState(false);
 
       const allPlaces = useMemo(
         () => [...DATA.plannerPlaces, ...customPlaces],
@@ -1661,12 +1882,7 @@
         [allPlaces]
       );
 
-      const [stops, setStops] = useState([]);
-      const [includeAirport, setIncludeAirport] = useState(true);
       const [focusPlaceId, setFocusPlaceId] = useState("katunayake");
-      const [tier, setTier] = useState("4★ Premium");
-      const [adults, setAdults] = useState(2);
-      const [children, setChildren] = useState(0);
       const [pdfOpen, setPdfOpen] = useState(false);
 
       const hotelTiers = [
@@ -1808,11 +2024,12 @@
       const totalDays = totalNights > 0 ? totalNights + 1 : 0;
 
       const buildPlanSummary = () => {
+        if (stops.length === 0) return "";
         const routeText = fullPathNodes
           .map((n) => (n.nights > 0 ? `${n.shortName} (${n.nights}n)` : n.shortName))
           .join(" → ");
         const hotelLines = stops
-          .map((s) => `• ${placeMap[s.id].shortName}: ${s.hotel || `GoLanka ${tier} recommendation`}`)
+          .map((s) => `• ${placeMap[s.id]?.shortName || s.id}: ${s.hotel || `GoLanka ${tier} recommendation`}`)
           .join("\n");
         return (
           `Custom Sri Lanka Trip Plan (${totalDays} Days / ${totalNights} Nights, ${adults} Adults${children > 0 ? `, ${children} Children` : ""}, ~${legStats.totalKm} km with city tours)\n` +
@@ -1821,6 +2038,12 @@
           `Please share availability & final rate.`
         );
       };
+
+      useEffect(() => {
+        if (onSyncSummary) {
+          onSyncSummary(stops.length > 0 ? buildPlanSummary() : "");
+        }
+      }, [stops, includeAirport, tier, adults, children, fullPathNodes, legStats]);
 
       const whatsappPlanUrl = useMemo(() => {
         if (stops.length === 0) return `https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}`;
@@ -1838,11 +2061,11 @@
       };
 
       return (
-        <section id="planner" className="bg-white text-ink py-14 sm:py-28 border-b border-ink/5">
+        <section id="planner" className="bg-white text-ink pt-24 pb-16 sm:pt-32 sm:pb-24 border-b border-ink/5 overflow-x-clip">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 no-print">
             {/* Section Header */}
             <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 mb-7 sm:mb-10">
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs uppercase tracking-[0.25em] sm:tracking-[0.3em] text-ocean font-semibold">
                   Simple Custom Trip Builder
                 </p>
@@ -1850,14 +2073,105 @@
                   Design Your Own Sri Lanka Route
                 </h2>
               </div>
-              <p className="text-ink/65 max-w-md leading-relaxed text-sm sm:text-base">
+              <p className="text-ink/65 max-w-md leading-relaxed text-sm sm:text-base min-w-0">
                 Pick your cities, preview each stop on Google Maps, optionally choose Booking.com-rated hotels, and confirm your custom price easily via WhatsApp or email.
               </p>
             </div>
 
-            <div className="grid lg:grid-cols-12 gap-6 sm:gap-8 items-start">
-              {/* LEFT: Pure Google Maps Route View */}
-              <div className="lg:col-span-5 lg:sticky lg:top-24 rounded-3xl bg-forest text-white p-4 sm:p-6 shadow-2xl border border-forest-3">
+            <div className="grid lg:grid-cols-12 gap-5 sm:gap-8 items-start">
+              {/* Mobile-Only Compact Booking Summary + Collapsible Google Map */}
+              <div className="lg:hidden min-w-0 w-full rounded-2xl bg-forest text-white p-4 shadow-lg border border-forest-3 space-y-3 overflow-hidden">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-[10px] uppercase tracking-[0.22em] text-gold font-semibold">
+                      Trip Builder Summary
+                    </p>
+                    <h3 className="font-display font-bold text-base mt-0.5 truncate">Your Custom Sri Lanka Plan</h3>
+                  </div>
+                  <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 text-gold-light shrink-0">
+                    {stops.length} {stops.length === 1 ? "city" : "cities"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl bg-forest-2/90 border border-white/10 py-2 px-1 min-w-0">
+                    <p className="text-[9.5px] uppercase tracking-wider text-white/55">Duration</p>
+                    <p className="font-display font-bold text-xs text-gold-light mt-0.5 truncate">
+                      {totalNights > 0 ? `${totalDays}d / ${totalNights}n` : "—"}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-forest-2/90 border border-white/10 py-2 px-1 min-w-0">
+                    <p className="text-[9.5px] uppercase tracking-wider text-white/55">Distance</p>
+                    <p className="font-display font-bold text-xs text-white mt-0.5 truncate">
+                      ~{legStats.totalKm} km
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-forest-2/90 border border-white/10 py-2 px-1 min-w-0">
+                    <p className="text-[9.5px] uppercase tracking-wider text-white/55">Drive Time</p>
+                    <p className="font-display font-bold text-xs text-white mt-0.5 truncate">
+                      ~{legStats.totalHrs} hrs
+                    </p>
+                  </div>
+                </div>
+
+                <label className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-[11.5px] cursor-pointer">
+                  <span className="text-white/90 min-w-0">Include Katunayake Airport pickup &amp; drop-off (✈)</span>
+                  <input
+                    type="checkbox"
+                    checked={includeAirport}
+                    onChange={(e) => setIncludeAirport(e.target.checked)}
+                    className="accent-[#e9b949] w-4 h-4 cursor-pointer shrink-0"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMobileMap(!showMobileMap)}
+                  className="w-full py-2 px-3 rounded-xl bg-white/10 border border-white/15 text-[11.5px] font-semibold text-gold-light flex items-center justify-between"
+                >
+                  <span>{showMobileMap ? "Hide Google Map" : "Preview Route on Google Maps"}</span>
+                  <span>{showMobileMap ? "▴" : "▾"}</span>
+                </button>
+
+                {showMobileMap && (
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                      {fullPathNodes
+                        .filter((n, i, arr) => i === 0 || n.id !== arr[0].id || i < arr.length - 1)
+                        .map((n) => (
+                          <button
+                            key={`mob-focus-${n.id}`}
+                            type="button"
+                            onClick={() => setFocusPlaceId(n.id)}
+                            className={`shrink-0 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                              focusPlaceId === n.id
+                                ? "bg-gold text-ink border-gold"
+                                : "bg-white/5 border-white/15 text-white/80"
+                            }`}
+                          >
+                            {n.id === "katunayake" ? "✈ Katunayake" : n.shortName}
+                          </button>
+                        ))}
+                    </div>
+                    <GoogleMapBox
+                      focusPlace={focusPlannerPlace}
+                      heightClass="h-[240px]"
+                      subtitle="Tap stop above"
+                    />
+                    <a
+                      href={buildGoogleMapsDirUrl(fullPathNodes)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2 px-3 rounded-xl bg-white/10 border border-white/15 text-[11.5px] font-semibold flex items-center justify-center"
+                    >
+                      Open Route in Google Maps ↗
+                    </a>
+                  </div>
+                )}
+              </div>
+
+              {/* LEFT: Pure Google Maps Route View (Desktop Only) */}
+              <div className="hidden lg:block lg:col-span-5 min-w-0 lg:sticky lg:top-24 rounded-3xl bg-forest text-white p-4 sm:p-6 shadow-2xl border border-forest-3">
                 <div className="flex items-center justify-between gap-3 mb-3">
                   <div>
                     <p className="text-[10.5px] uppercase tracking-[0.25em] text-gold font-semibold">
@@ -1941,9 +2255,9 @@
               </div>
 
               {/* RIGHT: Visual Route & Hotel Selector */}
-              <div className="lg:col-span-7 space-y-6">
+              <div className="lg:col-span-7 min-w-0 w-full space-y-6">
                 {/* Step 1: Presets & City Tiles */}
-                <div className="rounded-3xl bg-sand p-4 sm:p-6 border border-ink/10">
+                <div className="rounded-3xl bg-sand p-4 sm:p-6 border border-ink/10 overflow-hidden">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 sm:mb-4">
                     <p className="text-[11px] uppercase tracking-[0.16em] sm:tracking-[0.2em] text-ocean font-semibold">
                       Step 1 · Pick Cities or Preset
@@ -1957,13 +2271,13 @@
                     </button>
                   </div>
 
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 mb-4 sm:flex-wrap sm:overflow-visible">
+                  <div className="flex flex-wrap gap-1.5 sm:gap-2 mb-4 sm:mb-5">
                     {DATA.plannerPresets.map((preset) => (
                       <button
                         key={preset.id}
                         type="button"
                         onClick={() => applyPreset(preset)}
-                        className="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white border border-ink/15 hover:border-ocean hover:text-ocean transition-colors shadow-sm"
+                        className="px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-semibold bg-white border border-ink/15 hover:border-ocean hover:text-ocean transition-colors shadow-sm"
                       >
                         ✦ {preset.label}
                       </button>
@@ -1971,7 +2285,7 @@
                   </div>
 
                   {/* Clickable Destination Photo Tiles */}
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-2.5">
                     {selectablePlaces.map((p) => {
                       const orderIdx = stops.findIndex((s) => s.id === p.id);
                       const active = orderIdx !== -1;
@@ -1980,7 +2294,7 @@
                           key={p.id}
                           type="button"
                           onClick={() => toggleStop(p.id)}
-                          className={`group rounded-2xl p-1.5 sm:p-2 flex items-center gap-2 sm:gap-2.5 text-left border transition-all ${
+                          className={`group w-full min-w-0 overflow-hidden rounded-2xl p-2 flex items-center gap-2.5 text-left border transition-all ${
                             active
                               ? "bg-forest text-white border-forest shadow-md"
                               : "bg-white text-ink border-ink/10 hover:border-ocean"
@@ -2056,7 +2370,7 @@
                 </div>
 
                 {/* Step 2: Reorder Stops, Nights & Simple Booking.com Hotel Picker */}
-                <div className="rounded-3xl bg-sand p-4 sm:p-6 border border-ink/10">
+                <div className="rounded-3xl bg-sand p-4 sm:p-6 border border-ink/10 overflow-hidden">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                     <p className="text-[11px] uppercase tracking-[0.2em] text-ocean font-semibold">
                       Step 2 · Nights &amp; Optional Hotel Picks ({stops.length} stops)
@@ -2086,13 +2400,13 @@
                         return (
                           <div
                             key={s.id}
-                            className="bg-white rounded-2xl p-3.5 border border-ink/10 shadow-sm space-y-2.5"
+                            className="bg-white rounded-2xl p-3 sm:p-3.5 border border-ink/10 shadow-sm space-y-2.5 min-w-0 overflow-hidden"
                           >
-                            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 min-w-0">
                               <button
                                 type="button"
                                 onClick={() => setFocusPlaceId(s.id)}
-                                className="flex items-center gap-3 min-w-0 text-left group"
+                                className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left group"
                                 title="Show on Google Maps"
                               >
                                 <span className="w-8 h-8 rounded-full bg-forest text-gold-light font-display font-bold text-xs flex items-center justify-center shrink-0">
@@ -2101,20 +2415,21 @@
                                 <img
                                   src={info.image}
                                   alt={info.shortName}
-                                  className="w-11 h-11 rounded-xl object-cover shrink-0 hidden sm:block"
+                                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover shrink-0"
                                 />
-                                <div className="min-w-0">
+                                <div className="min-w-0 flex-1">
                                   <p className="font-display font-semibold text-sm text-ink group-hover:text-ocean truncate">
                                     {info.shortName}
                                     <span className="text-xs font-normal text-ink/50"> · {info.tag}</span>
                                   </p>
                                   {leg ? (
-                                    <p className="text-[11px] text-ocean flex items-center gap-1 mt-0.5">
-                                      {I.car("w-3 h-3")} From {leg.from}: ~{leg.km} km ({leg.hrs} hrs) · with city tour
+                                    <p className="text-[11px] text-ocean flex items-start gap-1 mt-0.5 leading-snug">
+                                      {I.car("w-3 h-3 shrink-0 mt-0.5")}
+                                      <span>From {leg.from}: ~{leg.km} km ({leg.hrs} hrs) · with city tour</span>
                                     </p>
                                   ) : (
                                     <p className="text-[11px] text-ocean flex items-center gap-1 mt-0.5">
-                                      {I.car("w-3 h-3")} Starting city · with city tour
+                                      {I.car("w-3 h-3 shrink-0")} Starting city · with city tour
                                     </p>
                                   )}
                                 </div>
@@ -2180,14 +2495,14 @@
 
                             {/* Simple Optional Booking.com Hotel Selector */}
                             {info.hotels && info.hotels.length > 0 ? (
-                              <div className="pt-2 border-t border-ink/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-                                  <span className="text-ink/55 font-medium shrink-0">Stay:</span>
+                              <div className="rounded-xl bg-sand/60 p-2.5 sm:bg-transparent sm:p-0 sm:pt-2 sm:rounded-none sm:border-t sm:border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs min-w-0">
+                                <div className="flex items-center gap-2 flex-1 min-w-0 w-full">
+                                  <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
                                   <select
                                     aria-label={`Select hotel in ${info.shortName}`}
                                     value={s.hotel}
                                     onChange={(e) => updateHotel(s.id, e.target.value)}
-                                    className="w-full max-w-xs bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-ocean cursor-pointer"
+                                    className="w-full min-w-0 max-w-full sm:max-w-xs bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-2 sm:py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-ocean cursor-pointer truncate"
                                   >
                                     <option value="">Let GoLanka suggest best hotel</option>
                                     {info.hotels.map((h) => (
@@ -2201,29 +2516,29 @@
                                   href={bookingUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-[11px] font-semibold text-[#003580] hover:underline shrink-0"
+                                  className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-[#003580]/10 sm:bg-transparent sm:p-0 text-[11px] font-semibold text-[#003580] hover:underline shrink-0"
                                 >
                                   Check photos on Booking.com ↗
                                 </a>
                               </div>
                             ) : (
-                              <div className="pt-2 border-t border-ink/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-                                  <span className="text-ink/55 font-medium shrink-0">Stay:</span>
+                              <div className="rounded-xl bg-sand/60 p-2.5 sm:bg-transparent sm:p-0 sm:pt-2 sm:rounded-none sm:border-t sm:border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs min-w-0">
+                                <div className="flex items-center gap-2 flex-1 min-w-0 w-full">
+                                  <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
                                   <input
                                     type="text"
                                     aria-label={`Optional hotel name in ${info.shortName}`}
                                     value={s.hotel}
                                     onChange={(e) => updateHotel(s.id, e.target.value)}
-                                    placeholder={`Optional hotel in ${info.shortName} (or leave blank)`}
-                                    className="w-full max-w-xs bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink placeholder:text-ink/45 focus:outline-none focus:border-ocean"
+                                    placeholder={`Optional hotel in ${info.shortName}`}
+                                    className="w-full min-w-0 max-w-full sm:max-w-xs bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-2 sm:py-1.5 text-xs font-medium text-ink placeholder:text-ink/45 focus:outline-none focus:border-ocean"
                                   />
                                 </div>
                                 <a
                                   href={bookingUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="text-[11px] font-semibold text-[#003580] hover:underline shrink-0"
+                                  className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-[#003580]/10 sm:bg-transparent sm:p-0 text-[11px] font-semibold text-[#003580] hover:underline shrink-0"
                                 >
                                   Check photos on Booking.com ↗
                                 </a>
@@ -2357,6 +2672,7 @@
             tier={tier}
             adults={adults}
             children={children}
+            currency={currency}
             planSummary={stops.length > 0 ? buildPlanSummary() : ""}
             whatsappPlanUrl={whatsappPlanUrl}
             onEmailPlan={handleRequestQuote}
@@ -2377,7 +2693,7 @@
       }, [query]);
 
       return (
-        <section id="tours" className="bg-sand text-ink py-20 sm:py-28">
+        <section id="tours" className="bg-sand text-ink pt-24 pb-16 sm:pt-32 sm:pb-24">
           <div className="max-w-7xl mx-auto px-5 lg:px-10">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
               <div>
@@ -2579,7 +2895,7 @@
     /* ------------------------------------------------------------------ */
     /* Enquiry Form                                                        */
     /* ------------------------------------------------------------------ */
-    const Contact = ({ prefill }) => {
+    const Contact = ({ prefill, activePlanSummary }) => {
       const [form, setForm] = useState({
         name: "",
         email: "",
@@ -2605,6 +2921,11 @@
           }));
         }
       }, [prefill]);
+
+      // Automatically attach active custom route summary if guest chose Custom Route Plan and left message blank
+      const effectiveMessage =
+        form.message.trim() ||
+        (activePlanSummary && form.interest === "Custom Route Plan (Built on Map)" ? activePlanSummary : "");
 
       const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
       const input = "w-full bg-white/5 border border-white/15 rounded-xl px-4 py-3 text-sm placeholder-white/40 focus:outline-none focus:border-gold";
@@ -2666,7 +2987,8 @@
                         headers: { "Content-Type": "application/json", Accept: "application/json" },
                         body: JSON.stringify({
                           _subject: `New GoLanka Enquiry — ${form.interest}`,
-                          ...form
+                          ...form,
+                          message: effectiveMessage || "(No extra message)"
                         }),
                         keepalive: true
                       }).catch(() => {});
@@ -2704,6 +3026,18 @@
                     </select>
                   </label>
                   <textarea rows="3" className={input + " sm:col-span-2"} placeholder="Tell us more: special occasions, hotel style, must-see places…" value={form.message} onChange={set("message")} />
+                  {activePlanSummary && !form.message.trim() && (
+                    <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-gold/15 border border-gold/30 px-3.5 py-2 text-xs text-gold-light">
+                      <span>✓ Your custom route plan will be attached automatically</span>
+                      <button
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, interest: "Custom Route Plan (Built on Map)", message: activePlanSummary }))}
+                        className="font-semibold underline hover:text-white"
+                      >
+                        Load into box
+                      </button>
+                    </div>
+                  )}
                   <button type="submit" className="sm:col-span-2 bg-gold hover:bg-gold-light text-ink font-semibold uppercase tracking-wider text-sm py-4 rounded-full transition-colors">
                     Get my free itinerary
                   </button>
@@ -2719,12 +3053,12 @@
     /* ------------------------------------------------------------------ */
     /* Footer                                                              */
     /* ------------------------------------------------------------------ */
-    const Footer = () => (
-      <footer className="bg-[#07150f] pt-16 pb-8 border-t border-white/5">
+    const Footer = ({ onNavigate }) => (
+      <footer className="bg-[#07150f] pt-14 pb-24 lg:pb-8 border-t border-white/5">
         <div className="max-w-7xl mx-auto px-5 lg:px-10">
-          <div className="grid md:grid-cols-4 gap-10 pb-12 border-b border-white/10">
+          <div className="grid md:grid-cols-4 gap-10 pb-10 border-b border-white/10">
             <div className="md:col-span-2">
-              <Logo />
+              <Logo onNavigate={onNavigate} />
               <p className="mt-4 text-white/55 text-sm max-w-sm leading-relaxed">
                 {DATA.brand.sub}. Crafted by local experts who love sharing their island with the world.
               </p>
@@ -2740,17 +3074,17 @@
               <h4 className="font-display font-semibold text-sm mb-4">Classic route</h4>
               <ul className="space-y-2 text-sm text-white/55">
                 {DATA.route.filter((s) => !s.hidePin).map((s) => (
-                  <li key={s.id}><a href="#route" className="hover:text-gold">{s.name}</a></li>
+                  <li key={s.id}><button type="button" onClick={() => onNavigate("route")} className="hover:text-gold">{s.name}</button></li>
                 ))}
               </ul>
             </div>
             <div>
-              <h4 className="font-display font-semibold text-sm mb-4">Company</h4>
+              <h4 className="font-display font-semibold text-sm mb-4">Pages</h4>
               <ul className="space-y-2 text-sm text-white/55">
-                <li><a href="#packages" className="hover:text-gold">Tour packages</a></li>
-                <li><a href="#tours" className="hover:text-gold">Day tours</a></li>
-                <li><a href="#reviews" className="hover:text-gold">Reviews</a></li>
-                <li><a href="#contact" className="hover:text-gold">Contact us</a></li>
+                <li><button type="button" onClick={() => onNavigate("home")} className="hover:text-gold">Home</button></li>
+                <li><button type="button" onClick={() => onNavigate("route")} className="hover:text-gold">Classic Route &amp; Packages</button></li>
+                <li><button type="button" onClick={() => onNavigate("plan")} className="hover:text-gold">Custom Trip Planner</button></li>
+                <li><button type="button" onClick={() => onNavigate("tours", "contact")} className="hover:text-gold">Day Tours &amp; Contact</button></li>
               </ul>
             </div>
           </div>
@@ -2763,14 +3097,70 @@
     );
 
     /* ------------------------------------------------------------------ */
-    /* App                                                                 */
+    /* App — 4 Clean Pages (Home | Classic Route | Plan Trip | Tours)      */
     /* ------------------------------------------------------------------ */
+    const resolvePageFromHash = (hash) => {
+      const h = (hash || "").replace("#", "").toLowerCase();
+      if (h === "route" || h === "packages") return "route";
+      if (h === "plan" || h === "planner") return "plan";
+      if (h === "tours" || h === "experiences" || h === "contact") return "tours";
+      return "home";
+    };
+
     const App = () => {
-      const [currency, setCurrency] = useState(() => localStorage.getItem("golanka_currency") || "EUR");
+      const [activePage, setActivePage] = useState(() => resolvePageFromHash(window.location.hash));
+      const [currency, setCurrency] = useState(() => localStorage.getItem("golanka_currency_v2") || "USD");
       const [query, setQuery] = useState("");
       const [prefill, setPrefill] = useState(null);
 
-      useEffect(() => { localStorage.setItem("golanka_currency", currency); }, [currency]);
+      // Persistent Custom Trip Planner state across all 4 pages
+      const [savedPlan] = useState(() => {
+        try {
+          const raw = localStorage.getItem("golanka_custom_plan_v1");
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      });
+      const [stops, setStops] = useState(() => (Array.isArray(savedPlan?.stops) ? savedPlan.stops : []));
+      const [customPlaces, setCustomPlaces] = useState(() => (Array.isArray(savedPlan?.customPlaces) ? savedPlan.customPlaces : []));
+      const [includeAirport, setIncludeAirport] = useState(() => (savedPlan?.includeAirport !== undefined ? savedPlan.includeAirport : true));
+      const [tier, setTier] = useState(() => savedPlan?.tier || "4★ Premium");
+      const [adults, setAdults] = useState(() => savedPlan?.adults || 2);
+      const [children, setChildren] = useState(() => savedPlan?.children || 0);
+      const [activePlanSummary, setActivePlanSummary] = useState("");
+
+      useEffect(() => { localStorage.setItem("golanka_currency_v2", currency); }, [currency]);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(
+            "golanka_custom_plan_v1",
+            JSON.stringify({ stops, customPlaces, includeAirport, tier, adults, children })
+          );
+        } catch {}
+      }, [stops, customPlaces, includeAirport, tier, adults, children]);
+
+      useEffect(() => {
+        const onHash = () => setActivePage(resolvePageFromHash(window.location.hash));
+        window.addEventListener("hashchange", onHash);
+        return () => window.removeEventListener("hashchange", onHash);
+      }, []);
+
+      const navigateTo = (page, anchorId = null) => {
+        setActivePage(page);
+        const nextHash = anchorId ? `#${anchorId}` : `#${page}`;
+        if (window.location.hash !== nextHash) {
+          history.replaceState(null, "", nextHash);
+        }
+        setTimeout(() => {
+          if (anchorId) {
+            const el = document.getElementById(anchorId);
+            if (el) { el.scrollIntoView({ behavior: "smooth" }); return; }
+          }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }, 40);
+      };
 
       const fmt = (eur) => {
         const c = DATA.currencies[currency];
@@ -2780,33 +3170,76 @@
 
       const onEnquire = (interest, style) => {
         setPrefill({ interest, style, t: Date.now() });
-        scrollToId("contact");
+        navigateTo("tours", "contact");
       };
 
       const onUseCustomRoute = (payload) => {
         setPrefill({ ...payload, t: Date.now() });
-        scrollToId("contact");
+        navigateTo("tours", "contact");
       };
 
       return (
         <>
-          <Navbar currency={currency} setCurrency={setCurrency} />
-          <main>
-            <Hero />
-            <TrustStrip />
-            <RouteSection />
-            <CustomRoutePlanner onUseCustomRoute={onUseCustomRoute} />
-            <ToursSection fmt={fmt} query={query} setQuery={setQuery} onEnquire={onEnquire} />
-            <Experiences onEnquire={onEnquire} />
-            <Packages onEnquire={onEnquire} />
-            <Reviews />
-            <Contact prefill={prefill} />
+          <Navbar
+            activePage={activePage}
+            onNavigate={navigateTo}
+            stopCount={stops.length}
+            currency={currency}
+            setCurrency={setCurrency}
+          />
+          <main className="min-h-screen">
+            {activePage === "home" && (
+              <>
+                <Hero onNavigate={navigateTo} />
+                <TrustStrip />
+                <HomeHub onNavigate={navigateTo} />
+                <Reviews />
+              </>
+            )}
+
+            {activePage === "route" && (
+              <>
+                <RouteSection />
+                <Packages onEnquire={onEnquire} />
+              </>
+            )}
+
+            {activePage === "plan" && (
+              <CustomRoutePlanner
+                stops={stops}
+                setStops={setStops}
+                customPlaces={customPlaces}
+                setCustomPlaces={setCustomPlaces}
+                includeAirport={includeAirport}
+                setIncludeAirport={setIncludeAirport}
+                tier={tier}
+                setTier={setTier}
+                adults={adults}
+                setAdults={setAdults}
+                children={children}
+                setChildren={setChildren}
+                currency={currency}
+                onUseCustomRoute={onUseCustomRoute}
+                onSyncSummary={setActivePlanSummary}
+              />
+            )}
+
+            {activePage === "tours" && (
+              <>
+                <ToursSection fmt={fmt} query={query} setQuery={setQuery} onEnquire={onEnquire} />
+                <Experiences onEnquire={onEnquire} />
+                <Contact prefill={prefill} activePlanSummary={activePlanSummary} />
+              </>
+            )}
           </main>
-          <Footer />
+          <Footer onNavigate={navigateTo} />
+          <MobileBottomNav activePage={activePage} onNavigate={navigateTo} stopCount={stops.length} />
           <a
             href={`https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}`}
+            target="_blank"
+            rel="noopener noreferrer"
             aria-label="Chat on WhatsApp"
-            className="no-print fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-2xl hover:scale-105 transition-transform"
+            className="no-print fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-40 w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#25D366] text-white flex items-center justify-center shadow-2xl hover:scale-105 transition-transform"
           >
             {I.whatsapp("w-6 h-6 sm:w-7 sm:h-7")}
           </a>
