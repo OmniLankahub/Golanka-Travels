@@ -79,6 +79,32 @@ h1, h2, h3, h4, .font-display {
 .delay-2 { animation-delay: 0.16s; }
 .delay-3 { animation-delay: 0.24s; }
 
+/* Destination Expanding Card Hero Animations */
+@keyframes heroCardExpand {
+  0%   { opacity: 0.35; transform: scale(1.1) translateX(28px); }
+  100% { opacity: 1; transform: scale(1.02) translateX(0); }
+}
+.hero-bg-enter {
+  animation: heroCardExpand 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+@keyframes deckCardShift {
+  0%   { opacity: 0.55; transform: translateX(36px) scale(0.95); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.hero-deck-shift {
+  animation: deckCardShift 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes topProgressBar {
+  0%   { width: 0%; }
+  100% { width: 100%; }
+}
+.hero-timer-bar {
+  animation: topProgressBar 6s linear forwards;
+}
+
 /* Route Map Animations */
 @keyframes pinPulse {
   0%   { transform: scale(1); opacity: 0.85; }

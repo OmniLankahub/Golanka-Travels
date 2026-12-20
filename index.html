@@ -431,59 +431,196 @@
     };
 
     /* ------------------------------------------------------------------ */
-    /* Hero Section                                                        */
+    /* Hero Section — Animated Expanding Destination Card Carousel         */
     /* ------------------------------------------------------------------ */
+    const HERO_SLIDES = [
+      {
+        id: "hero",
+        region: "Pearl of the Indian Ocean",
+        title: "Discover\nSri Lanka",
+        shortName: "Sri Lanka",
+        desc: "Endless beaches, timeless ruins, wild elephants, rolling surf, misty tea hills & flavorful cuisine. Crafted privately from Katunayake through Sigiriya, Kandy, Yala & Galle.",
+        image: "./assets/images/hero.jpg",
+        page: "route"
+      },
+      {
+        id: "sigiriya",
+        region: "Cultural Triangle · Sri Lanka",
+        title: "Sigiriya\nLion Rock",
+        shortName: "Sigiriya",
+        desc: "Ascend the iconic 5th-century sky fortress above emerald jungle canopies, royal water gardens, and wild Minneriya elephant gatherings.",
+        image: "./assets/images/sigiriya.jpg",
+        page: "route"
+      },
+      {
+        id: "kandy",
+        region: "Hill Capital · Sri Lanka",
+        title: "Kandy\nSacred Hills",
+        shortName: "Kandy",
+        desc: "Visit the revered Temple of the Sacred Tooth Relic, stroll misty lakeside promenades, and enjoy vibrant traditional Kandyan heritage.",
+        image: "./assets/images/kandy.jpg",
+        page: "route"
+      },
+      {
+        id: "nuwara-eliya",
+        region: "Tea Country · Sri Lanka",
+        title: "Nuwara\nEliya",
+        shortName: "Nuwara Eliya",
+        desc: "Breathe crisp mountain air among velvety green Ceylon tea estates, tumbling waterfalls, and timeless highland charm.",
+        image: "./assets/images/nuwara-eliya.jpg",
+        page: "route"
+      },
+      {
+        id: "ella",
+        region: "Misty Highlands · Sri Lanka",
+        title: "Ella\nNine Arch",
+        shortName: "Ella",
+        desc: "Ride scenic highland rails through cloud forests, watch trains glide over the stone viaduct, and hike panoramic tea ridges.",
+        image: "./assets/images/ella.jpg",
+        page: "route"
+      },
+      {
+        id: "yala",
+        region: "Wildlife Safari · Sri Lanka",
+        title: "Yala\nNational Park",
+        shortName: "Yala",
+        desc: "Track elusive Sri Lankan leopards, sloth bears, and wild elephants on private sunrise 4x4 safari drives.",
+        image: "./assets/images/yala.jpg",
+        page: "route"
+      },
+      {
+        id: "galle",
+        region: "Southern Coast · Sri Lanka",
+        title: "Galle\nDutch Fort",
+        shortName: "Galle",
+        desc: "Walk sunset-lit 17th-century coral ramparts lined with boutique courtyards overlooking turquoise Indian Ocean bays.",
+        image: "./assets/images/galle.jpg",
+        page: "route"
+      },
+      {
+        id: "arugam-bay",
+        region: "East Coast · Sri Lanka",
+        title: "Arugam Bay\nSurf Bay",
+        shortName: "Arugam Bay",
+        desc: "Unwind along palm-fringed eastern surf points, peaceful lagoon mangroves, and golden Indian Ocean sunrises.",
+        image: "./assets/images/arugam-bay.jpg",
+        page: "route"
+      }
+    ];
+
     const Hero = ({ onNavigate }) => {
+      const [activeIdx, setActiveIdx] = useState(0);
+      const [prevIdx, setPrevIdx] = useState(0);
+      const [isPaused, setIsPaused] = useState(false);
+      const total = HERO_SLIDES.length;
+
+      const goToSlide = (nextIndex) => {
+        const normalized = ((nextIndex % total) + total) % total;
+        if (normalized === activeIdx) return;
+        setPrevIdx(activeIdx);
+        setActiveIdx(normalized);
+      };
+
+      const handleNext = () => goToSlide(activeIdx + 1);
+      const handlePrev = () => goToSlide(activeIdx - 1);
+
+      useEffect(() => {
+        if (isPaused) return;
+        const timer = setTimeout(() => {
+          setPrevIdx(activeIdx);
+          setActiveIdx((i) => (i + 1) % total);
+        }, 6000);
+        return () => clearTimeout(timer);
+      }, [activeIdx, isPaused, total]);
+
+      const active = HERO_SLIDES[activeIdx];
+      const prev = HERO_SLIDES[prevIdx];
+      const upcomingCards = [1, 2, 3, 4].map((offset) => {
+        const idx = (activeIdx + offset) % total;
+        return { ...HERO_SLIDES[idx], slideIndex: idx };
+      });
+      const progressPct = Math.round(((activeIdx + 1) / total) * 100);
+      const formattedNum = String(activeIdx + 1).padStart(2, "0");
+
       return (
-        <section id="top" className="relative min-h-[92svh] sm:min-h-[100svh] flex flex-col justify-end lg:justify-center overflow-hidden">
-          {/* Full-Bleed Coastal Aerial Background */}
+        <section
+          id="top"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          className="relative min-h-[94svh] sm:min-h-[100svh] flex flex-col justify-end overflow-hidden bg-[#061410]"
+        >
+          {/* Top Thin Animated Timer Line */}
+          <div className="absolute top-0 inset-x-0 z-30 h-[3px] bg-white/15 overflow-hidden">
+            {!isPaused && (
+              <div key={`timer-${activeIdx}`} className="hero-timer-bar h-full bg-gold" />
+            )}
+          </div>
+
+          {/* Previous Backdrop Layer for Seamless Reveal */}
           <img
-            src="./assets/images/hero.jpg"
-            alt="Aerial view of Sri Lanka's tropical coast and turquoise Indian Ocean"
-            className="absolute inset-0 w-full h-full object-cover animate-drift"
+            src={prev.image}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover opacity-90"
           />
-          {/* Subtle natural contrast scrim preserving bright aerial feel */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#091c15]/80 via-[#091c15]/45 to-black/20" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0b1f1a]/88 via-transparent to-[#091c15]/35" />
 
-          {/* Main Hero Container */}
-          <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 lg:px-14 pt-24 pb-8 sm:pb-14 lg:pt-36 lg:pb-16">
-            <div className="max-w-2xl lg:pl-6 xl:pl-10 pb-2 lg:pb-8">
-              <p className="fade-up text-[10.5px] sm:text-xs uppercase tracking-[0.22em] sm:tracking-[0.28em] text-gold-light font-semibold mb-2.5 sm:mb-3">
-                GoLanka Travels · Private Journeys · Authentic Experiences
-              </p>
+          {/* Active Full-Bleed Expanding Hero Photo */}
+          <img
+            key={`bg-${active.id}-${activeIdx}`}
+            src={active.image}
+            alt={`${active.shortName} — ${active.region}`}
+            className="hero-bg-enter absolute inset-0 w-full h-full object-cover"
+          />
 
-              <h1 className="fade-up delay-1 font-display font-bold text-[28px] sm:text-5xl lg:text-[58px] leading-[1.08] tracking-tight text-white drop-shadow-sm">
-                Discover the Pearl of the Indian Ocean
-              </h1>
+          {/* Editorial Contrast Scrims */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#061410]/88 via-[#061410]/45 to-black/15" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#061410]/90 via-transparent to-[#061410]/45" />
 
-              <p className="fade-up delay-2 mt-3.5 sm:mt-5 text-[13.5px] sm:text-[16px] text-white/90 max-w-xl leading-relaxed font-normal drop-shadow-sm">
-                Endless beaches, timeless ruins, welcoming people, wild elephants, rolling surf, misty tea hills, fun trains and flavorful food make Sri Lanka irresistible. Travel the classic route from Katunayake through Sigiriya, Kandy, Nuwara Eliya, Yala, Galle, Bentota &amp; Colombo.
-              </p>
+          {/* Main Foreground Layout */}
+          <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-14 pt-24 pb-16 sm:pb-14 lg:pt-28 lg:pb-20">
+            <div className="grid lg:grid-cols-12 gap-7 lg:gap-6 items-end">
+              {/* LEFT: Active Destination Story + Action Buttons */}
+              <div className="lg:col-span-6 lg:pr-4">
+                <div key={`copy-${active.id}-${activeIdx}`}>
+                  <div className="fade-up w-7 h-[3px] bg-gold rounded-full mb-3.5" />
 
-              {/* EXPLORE Button + Custom Route Planner Button + Mobile Inline Social Icons */}
-              <div className="fade-up delay-3 mt-6 sm:mt-8 space-y-4 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
-                <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-4">
+                  <p className="fade-up text-[11px] sm:text-xs uppercase tracking-[0.26em] text-gold-light font-semibold">
+                    {active.region}
+                  </p>
+
+                  <h1 className="fade-up delay-1 font-display font-extrabold uppercase tracking-tight text-[34px] sm:text-5xl lg:text-[58px] xl:text-[64px] leading-[0.98] text-white mt-2 whitespace-pre-line drop-shadow-md">
+                    {active.title}
+                  </h1>
+
+                  <p className="fade-up delay-2 mt-3.5 sm:mt-4 text-[13px] sm:text-[15.5px] text-white/85 max-w-lg leading-relaxed font-normal drop-shadow-sm">
+                    {active.desc}
+                  </p>
+                </div>
+
+                {/* Circular Icon + Discover CTA + Plan Your Route CTA */}
+                <div className="fade-up delay-3 mt-5 sm:mt-7 flex flex-wrap items-center gap-2.5 sm:gap-3.5">
                   <button
                     type="button"
-                    onClick={() => onNavigate("route")}
-                    className="bg-white text-[#12201c] font-display font-semibold text-[11.5px] sm:text-[13px] uppercase tracking-[0.1em] sm:tracking-[0.12em] px-4 sm:pl-6 sm:pr-5 py-3.5 rounded-full inline-flex items-center justify-center gap-2.5 sm:gap-5 shadow-xl hover:bg-gold-light transition-colors active:scale-95"
+                    onClick={() => onNavigate(active.page || "route")}
+                    className="group inline-flex items-center gap-2.5 pr-5 pl-1.5 py-1.5 rounded-full border border-white/35 bg-white/10 hover:bg-white hover:text-ink backdrop-blur-md text-white font-display font-semibold text-[11px] sm:text-xs uppercase tracking-[0.12em] transition-all active:scale-95 shadow-xl"
                   >
-                    <span>EXPLORE</span>
-                    {I.arrow("w-4 h-4")}
+                    <span className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gold text-ink flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                      {I.arrow("w-4 h-4")}
+                    </span>
+                    <span>Discover {active.shortName}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onNavigate("plan")}
-                    className="glass-card text-white font-display font-semibold text-[11.5px] sm:text-[13px] uppercase tracking-[0.06em] sm:tracking-[0.1em] px-3.5 sm:px-5 py-3.5 rounded-full inline-flex items-center justify-center gap-2 hover:bg-white/30 transition-colors active:scale-95 whitespace-nowrap"
+                    className="bg-white text-[#12201c] hover:bg-gold-light font-display font-bold text-[11px] sm:text-xs uppercase tracking-[0.1em] px-5 py-3 rounded-full inline-flex items-center justify-center gap-2 shadow-xl transition-colors active:scale-95"
                   >
-                    <span>Plan Route</span>
+                    <span>Plan Custom Route</span>
                   </button>
                 </div>
 
-                {/* Mobile-only horizontal social circles */}
-                <div className="flex lg:hidden items-center gap-2.5">
+                {/* Social Icons Row */}
+                <div className="mt-5 flex items-center gap-2.5">
                   {SOCIALS.map((s) => (
                     <a
                       key={s.key}
@@ -491,30 +628,86 @@
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={s.label}
-                      className="w-9 h-9 rounded-full bg-white/20 backdrop-blur-md border border-white/40 text-white flex items-center justify-center hover:bg-white hover:text-ink transition-colors"
+                      className="w-8 h-8 rounded-full bg-white/15 backdrop-blur-sm border border-white/35 text-white flex items-center justify-center hover:bg-white hover:text-ink transition-all"
                     >
-                      {I[s.key]("w-4 h-4")}
+                      {I[s.key]("w-3.5 h-3.5")}
                     </a>
                   ))}
+                  <span className="text-[10.5px] uppercase tracking-[0.2em] text-white/55 ml-1 hidden sm:inline">
+                    GoLanka Travels · Private Chauffeur Journeys
+                  </span>
                 </div>
               </div>
-            </div>
 
-            {/* Desktop Bottom-Left Vertical Social Column */}
-            <div className="hidden lg:flex items-end gap-4 mt-4 lg:mt-6">
-              <div className="flex flex-col items-center gap-3">
-                {SOCIALS.map((s) => (
-                  <a
-                    key={s.key}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={s.label}
-                    className="w-8 h-8 rounded-full bg-white/15 backdrop-blur-sm border border-white/45 text-white flex items-center justify-center hover:bg-white hover:text-ink transition-all"
-                  >
-                    {I[s.key]("w-3.5 h-3.5")}
-                  </a>
-                ))}
+              {/* RIGHT: Horizontal Destination Card Deck + Slider Controls */}
+              <div className="lg:col-span-6 min-w-0">
+                {/* Upcoming Cards Row */}
+                <div
+                  key={`deck-${activeIdx}`}
+                  className="hero-deck-shift flex items-stretch gap-3 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar pb-2 lg:pb-0 lg:-mr-24"
+                >
+                  {upcomingCards.map((card, idx) => (
+                    <button
+                      key={`${card.id}-${idx}`}
+                      type="button"
+                      onClick={() => goToSlide(card.slideIndex)}
+                      className={`group relative shrink-0 w-[132px] sm:w-[155px] xl:w-[172px] h-[185px] sm:h-[225px] xl:h-[252px] rounded-2xl overflow-hidden text-left shadow-[0_18px_40px_rgba(0,0,0,0.45)] border border-white/20 hover:border-gold transition-all duration-300 hover:-translate-y-1.5 ${
+                        idx === 3 ? "opacity-85 lg:opacity-90" : ""
+                      }`}
+                    >
+                      <img
+                        src={card.image}
+                        alt={card.shortName}
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
+                      <div className="absolute bottom-3 left-3 right-3">
+                        <p className="text-[9px] sm:text-[9.5px] uppercase tracking-wider text-gold-light/95 font-medium truncate">
+                          {card.region.split(" · ")[0]}
+                        </p>
+                        <p className="font-display font-bold uppercase text-xs sm:text-sm text-white leading-tight mt-0.5 line-clamp-2">
+                          {card.title.replace("\n", " ")}
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Controls Bar: Circular Prev / Next + Progress Line + 01 Counter */}
+                <div className="mt-4 sm:mt-6 flex items-center gap-3 sm:gap-4 pr-16 lg:pr-14">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handlePrev}
+                      aria-label="Previous destination"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/35 bg-white/10 hover:bg-white hover:text-ink text-white backdrop-blur-md flex items-center justify-center transition-colors text-sm font-bold"
+                    >
+                      ‹
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNext}
+                      aria-label="Next destination"
+                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/35 bg-white/10 hover:bg-white hover:text-ink text-white backdrop-blur-md flex items-center justify-center transition-colors text-sm font-bold"
+                    >
+                      ›
+                    </button>
+                  </div>
+
+                  {/* Horizontal Thin Track Line */}
+                  <div className="flex-1 h-[2px] bg-white/25 rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-gold transition-all duration-500 rounded-full"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+
+                  {/* Bold Tabular Slide Counter (01, 02...) */}
+                  <div className="shrink-0 flex items-baseline gap-1 font-display font-bold tabular-nums text-white">
+                    <span className="text-xl sm:text-3xl leading-none">{formattedNum}</span>
+                    <span className="text-[11px] text-white/45">/ {String(total).padStart(2, "0")}</span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1044,10 +1237,22 @@
       return false;
     };
 
-    const validateWhatsAppWithCountry = (countryCode, rawNumber, rawConfirm) => {
+    const validateEmailAddress = (rawEmail) => {
+      const email = (rawEmail || "").trim().toLowerCase();
+      if (!email || email.length > 160 || !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(email)) {
+        return { ok: false, error: "Please enter a valid email address (e.g. name@gmail.com)." };
+      }
+      const [localPart, domainPart] = email.split("@");
+      const blockedDomains = ["test.com", "example.com", "fake.com", "asdf.com", "mailinator.com", "tempmail.com"];
+      if (blockedDomains.includes(domainPart) || /^(test|fake|asdf|qwerty|123456)+$/.test(localPart)) {
+        return { ok: false, error: "Please enter your real email address so we can send your itinerary." };
+      }
+      return { ok: true, email };
+    };
+
+    const validateWhatsAppWithCountry = (countryCode, rawNumber) => {
       const country = COUNTRY_DIALS.find((c) => c.code === countryCode) || COUNTRY_DIALS[0];
       let digits = (rawNumber || "").replace(/\D/g, "");
-      let confirmDigits = (rawConfirm || "").replace(/\D/g, "");
 
       if (country.code === "OTHER") {
         if (!digits || digits.length < 8 || digits.length > 15) {
@@ -1056,9 +1261,6 @@
         if (isLikelyFakeDigits(digits)) {
           return { ok: false, error: "That doesn't look like a real WhatsApp number. Please enter your active number." };
         }
-        if (digits !== confirmDigits) {
-          return { ok: false, error: "WhatsApp numbers do not match. Please double-check both fields." };
-        }
         return { ok: true, formatted: `+${digits}`, countryName: "International" };
       }
 
@@ -1066,14 +1268,8 @@
       if (digits.startsWith(dialDigits) && digits.length > country.max) {
         digits = digits.slice(dialDigits.length);
       }
-      if (confirmDigits.startsWith(dialDigits) && confirmDigits.length > country.max) {
-        confirmDigits = confirmDigits.slice(dialDigits.length);
-      }
       if (digits.startsWith("0") && digits.length === country.max + 1) {
         digits = digits.slice(1);
-      }
-      if (confirmDigits.startsWith("0") && confirmDigits.length === country.max + 1) {
-        confirmDigits = confirmDigits.slice(1);
       }
 
       if (digits.length < country.min || digits.length > country.max) {
@@ -1092,12 +1288,6 @@
         return {
           ok: false,
           error: "That doesn't look like a real mobile number. Please enter your genuine WhatsApp number."
-        };
-      }
-      if (digits !== confirmDigits) {
-        return {
-          ok: false,
-          error: "Your two WhatsApp number entries do not match. Please double-check."
         };
       }
 
@@ -1133,7 +1323,7 @@
       const [leadProfile, setLeadProfile] = useState(() => {
         try {
           const saved = JSON.parse(localStorage.getItem("golanka_lead_profile") || "null");
-          return saved && saved.whatsapp ? saved : null;
+          return saved && saved.whatsapp && saved.email ? saved : null;
         } catch {
           return null;
         }
@@ -1143,7 +1333,7 @@
       const [leadNameInput, setLeadNameInput] = useState("");
       const [leadCountryCode, setLeadCountryCode] = useState(() => leadProfile?.countryCode || "GB");
       const [leadWaInput, setLeadWaInput] = useState("");
-      const [leadWaConfirmInput, setLeadWaConfirmInput] = useState("");
+      const [leadEmailInput, setLeadEmailInput] = useState("");
       const [leadError, setLeadError] = useState("");
 
       useEffect(() => {
@@ -1180,7 +1370,7 @@
       if (!isOpen || !dossier) return null;
 
       const pdfFilename = `GoLanka-Sri-Lanka-${dossier.totalDays}-Day-Itinerary.pdf`;
-      const hasUnlockedLead = Boolean(leadProfile && leadProfile.whatsapp);
+      const hasUnlockedLead = Boolean(leadProfile && leadProfile.whatsapp && leadProfile.email);
       const totalPax = adults + children;
       const hidePriceForGroup = totalPax > 3;
 
@@ -1335,6 +1525,7 @@
         return {
           name: profile?.name || "Guest Traveller",
           whatsapp: profile?.whatsapp || "",
+          email: profile?.email || "",
           route: routeLine,
           travelDates: `${formatShortDate(dossier.checkInIso)} → ${formatShortDate(dossier.checkOutIso)}`,
           totalDays: dossier.totalDays,
@@ -1380,10 +1571,12 @@
             headers: { "Content-Type": "application/json", Accept: "application/json" },
             body: JSON.stringify({
               _subject: `New GoLanka PDF Lead (${leadRecord.totalDays} Days) — ${leadRecord.whatsapp}`,
+              _replyto: leadRecord.email || undefined,
               _template: "table",
               _captcha: "false",
               Customer_Name: leadRecord.name,
               Customer_WhatsApp: leadRecord.whatsapp,
+              Customer_Email: leadRecord.email,
               Travel_Dates: leadRecord.travelDates,
               Trip_Duration: `${leadRecord.totalDays} Days / ${leadRecord.totalNights} Nights`,
               Route: leadRecord.route,
@@ -1525,15 +1718,21 @@
 
       const handleLeadGateSubmit = async (e) => {
         e.preventDefault();
-        const check = validateWhatsAppWithCountry(leadCountryCode, leadWaInput, leadWaConfirmInput);
+        const check = validateWhatsAppWithCountry(leadCountryCode, leadWaInput);
         if (!check.ok) {
           setLeadError(check.error);
+          return;
+        }
+        const emailCheck = validateEmailAddress(leadEmailInput);
+        if (!emailCheck.ok) {
+          setLeadError(emailCheck.error);
           return;
         }
         const cleanName = leadNameInput.trim();
         const profile = {
           name: cleanName,
           whatsapp: check.formatted,
+          email: emailCheck.email,
           countryCode: leadCountryCode,
           country: check.countryName
         };
@@ -1581,8 +1780,8 @@
               </p>
               <h3 className="font-display font-bold text-xl mt-1 leading-snug">
                 {isUpdateModal
-                  ? "Update Your WhatsApp Number"
-                  : `Enter Your WhatsApp to View & Download (${dossier.totalDays} Days)`}
+                  ? "Update Your Contact Details"
+                  : `Enter WhatsApp & Email to View Itinerary (${dossier.totalDays} Days)`}
               </h3>
             </div>
             <button
@@ -1596,7 +1795,7 @@
           </div>
 
           <p className="text-xs text-white/75 leading-relaxed">
-            Select your country and double-check your active WhatsApp number below to unlock your full AI-explained day-by-day itinerary &amp; PDF.
+            Enter your active WhatsApp number and email address below to unlock your full AI-explained day-by-day itinerary &amp; PDF.
           </p>
 
           <div className="space-y-3">
@@ -1636,27 +1835,20 @@
             </label>
 
             <label className="block text-xs text-white/85 font-medium">
-              3. Re-enter WhatsApp Number to Double-Check *
-              <div className="mt-1.5 flex items-center rounded-xl bg-white overflow-hidden focus-within:ring-2 focus-within:ring-gold">
-                {selectedDialObj.code !== "OTHER" && (
-                  <span className="px-3 py-3 bg-sand text-ink font-display font-bold text-sm border-r border-ink/10 shrink-0">
-                    {selectedDialObj.dial}
-                  </span>
-                )}
-                <input
-                  type="tel"
-                  required
-                  value={leadWaConfirmInput}
-                  onChange={(e) => { setLeadWaConfirmInput(e.target.value); setLeadError(""); }}
-                  placeholder="Type the same number again"
-                  className="w-full min-w-0 bg-white text-ink px-3.5 py-3 text-sm font-medium placeholder:text-ink/40 focus:outline-none"
-                />
-              </div>
+              3. Email Address *
+              <input
+                type="email"
+                required
+                value={leadEmailInput}
+                onChange={(e) => { setLeadEmailInput(e.target.value); setLeadError(""); }}
+                placeholder="you@example.com"
+                className="mt-1.5 w-full rounded-xl bg-white text-ink px-3.5 py-3 text-sm font-medium placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold"
+              />
             </label>
 
             {previewFullWa && (
               <div className="rounded-xl bg-white/10 border border-gold/30 px-3 py-2 text-[11.5px] flex items-center justify-between gap-2">
-                <span className="text-white/70">Check format:</span>
+                <span className="text-white/70">WhatsApp format:</span>
                 <strong className="text-gold-light font-mono">{previewFullWa}</strong>
               </div>
             )}
@@ -1684,12 +1876,12 @@
             className="w-full bg-gold hover:bg-gold-light text-ink font-display font-bold text-xs uppercase tracking-wider py-3.5 rounded-full transition-colors shadow-lg"
           >
             {isUpdateModal
-              ? "Save Verified WhatsApp Number"
-              : "Verify WhatsApp & Show My Itinerary →"}
+              ? "Save Contact Details"
+              : "Unlock & View My Itinerary →"}
           </button>
 
           <p className="text-[11px] text-center text-white/50">
-            No spam · Genuine numbers only · Used by GoLanka Travels to confirm your trip
+            No spam · Genuine WhatsApp &amp; email · Used by GoLanka Travels to confirm your trip
           </p>
         </form>
       );
@@ -1740,14 +1932,14 @@
                   onClick={() => {
                     setLeadCountryCode(leadProfile.countryCode || "GB");
                     setLeadWaInput("");
-                    setLeadWaConfirmInput("");
+                    setLeadEmailInput(leadProfile.email || "");
                     setLeadNameInput(leadProfile.name || "");
                     setPendingAction("unlock");
                     setLeadError("");
                     setLeadGateOpen(true);
                   }}
-                  className="bg-white/10 hover:bg-white/20 text-white/80 font-display font-medium text-[11px] px-3 py-2 rounded-full transition-colors truncate max-w-[155px]"
-                  title="Update WhatsApp number"
+                  className="bg-white/10 hover:bg-white/20 text-white/80 font-display font-medium text-[11px] px-3 py-2 rounded-full transition-colors truncate max-w-[190px]"
+                  title={`${leadProfile.whatsapp} · ${leadProfile.email}`}
                 >
                   ✎ {leadProfile.whatsapp}
                 </button>
