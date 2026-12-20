@@ -861,11 +861,53 @@
     };
 
     /* ------------------------------------------------------------------ */
-    /* AI Itinerary Generator & Beautiful Printable / Downloadable PDF     */
+    /* Date Helpers & AI Itinerary Generator / Printable PDF Dossier      */
     /* ------------------------------------------------------------------ */
-    const buildAiItineraryData = ({ stops, placeMap, fullPathNodes, legStats, includeAirport, tier, adults, children }) => {
+    const toIsoDate = (d) => {
+      const yr = d.getFullYear();
+      const mo = String(d.getMonth() + 1).padStart(2, "0");
+      const da = String(d.getDate()).padStart(2, "0");
+      return `${yr}-${mo}-${da}`;
+    };
+
+    const parseIsoDateUtc = (iso) => {
+      if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+      const [y, m, d] = iso.split("-").map(Number);
+      return Date.UTC(y, m - 1, d);
+    };
+
+    const addDaysIso = (iso, days) => {
+      const baseMs = parseIsoDateUtc(iso);
+      if (baseMs === null) return iso;
+      const dt = new Date(baseMs + days * 86400000);
+      return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}-${String(dt.getUTCDate()).padStart(2, "0")}`;
+    };
+
+    const diffDaysIso = (startIso, endIso) => {
+      const a = parseIsoDateUtc(startIso);
+      const b = parseIsoDateUtc(endIso);
+      if (a === null || b === null) return 0;
+      return Math.round((b - a) / 86400000);
+    };
+
+    const formatShortDate = (iso) => {
+      const ms = parseIsoDateUtc(iso);
+      if (ms === null) return iso || "";
+      return new Date(ms).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC"
+      });
+    };
+
+    const getDefaultCheckInIso = () => addDaysIso(toIsoDate(new Date()), 7);
+
+    const buildAiItineraryData = ({ stops, placeMap, fullPathNodes, legStats, includeAirport, tier, adults, children, checkInDate }) => {
       const totalNights = stops.reduce((sum, s) => sum + s.nights, 0);
       const totalDays = totalNights > 0 ? totalNights + 1 : 0;
+      const checkInIso = checkInDate && parseIsoDateUtc(checkInDate) !== null ? checkInDate : getDefaultCheckInIso();
+      const checkOutIso = addDaysIso(checkInIso, Math.max(1, totalNights));
       const cityNames = stops.map((s) => placeMap[s.id].shortName);
 
       // Adaptive travel-style persona paragraph
@@ -921,6 +963,7 @@
             ? `Ayubowan! Your private English-speaking GoLanka chauffeur-guide greets you at Bandaranaike International Airport (CMB) with a chilled king coconut, before heading toward ${info.shortName}.`
             : tplDay.morning;
 
+          const currentDayDate = addDaysIso(checkInIso, dayCounter - 1);
           const transferBadge = n === 0
             ? leg
               ? `From ${leg.from} · ~${leg.km} km (${leg.hrs} hrs) · with city tour`
@@ -929,6 +972,8 @@
 
           days.push({
             dayNumber: dayCounter++,
+            dateIso: currentDayDate,
+            dateLabel: formatShortDate(currentDayDate),
             city: info.shortName,
             cityTag: tpl.subtitle || info.tag,
             image: info.image,
@@ -948,6 +993,8 @@
         const returnLeg = legStats.legs[legStats.legs.length - 1];
         days.push({
           dayNumber: dayCounter,
+          dateIso: checkOutIso,
+          dateLabel: formatShortDate(checkOutIso),
           city: "Katunayake (CMB)",
           cityTag: "Safe Departure Transfer",
           image: "./assets/images/hero.jpg",
@@ -963,7 +1010,102 @@
         });
       }
 
-      return { totalDays, totalNights, executiveSummary, days };
+      return { totalDays, totalNights, checkInIso, checkOutIso, executiveSummary, days };
+    };
+
+    const COUNTRY_DIALS = [
+      { code: "LK", name: "Sri Lanka", dial: "+94", min: 9, max: 9, mobileRegex: /^7\d{8}$/, example: "77 123 4567" },
+      { code: "GB", name: "United Kingdom", dial: "+44", min: 10, max: 10, mobileRegex: /^7\d{9}$/, example: "7700 900123" },
+      { code: "IN", name: "India", dial: "+91", min: 10, max: 10, mobileRegex: /^[6-9]\d{9}$/, example: "98765 43210" },
+      { code: "AU", name: "Australia", dial: "+61", min: 9, max: 9, mobileRegex: /^4\d{8}$/, example: "412 345 678" },
+      { code: "DE", name: "Germany", dial: "+49", min: 10, max: 11, mobileRegex: /^1\d{9,10}$/, example: "151 23456789" },
+      { code: "FR", name: "France", dial: "+33", min: 9, max: 9, mobileRegex: /^[67]\d{8}$/, example: "6 12 34 56 78" },
+      { code: "NL", name: "Netherlands", dial: "+31", min: 9, max: 9, mobileRegex: /^6\d{8}$/, example: "6 12345678" },
+      { code: "CH", name: "Switzerland", dial: "+41", min: 9, max: 9, mobileRegex: /^7\d{8}$/, example: "79 123 45 67" },
+      { code: "IT", name: "Italy", dial: "+39", min: 9, max: 10, mobileRegex: /^3\d{8,9}$/, example: "347 123 4567" },
+      { code: "ES", name: "Spain", dial: "+34", min: 9, max: 9, mobileRegex: /^[67]\d{8}$/, example: "612 34 56 78" },
+      { code: "US", name: "USA / Canada", dial: "+1", min: 10, max: 10, mobileRegex: /^[2-9]\d{9}$/, example: "202 555 0143" },
+      { code: "NZ", name: "New Zealand", dial: "+64", min: 8, max: 10, mobileRegex: /^2\d{7,9}$/, example: "21 123 4567" },
+      { code: "SG", name: "Singapore", dial: "+65", min: 8, max: 8, mobileRegex: /^[89]\d{7}$/, example: "8123 4567" },
+      { code: "AE", name: "UAE", dial: "+971", min: 9, max: 9, mobileRegex: /^5\d{8}$/, example: "50 123 4567" },
+      { code: "OTHER", name: "Other Country", dial: "+", min: 7, max: 15, mobileRegex: null, example: "+353 87 123 4567" }
+    ];
+
+    const isLikelyFakeDigits = (digits) => {
+      if (!digits || digits.length < 7) return true;
+      if (/^(\d)\1+$/.test(digits)) return true; // e.g. 000000000, 777777777
+      if (new Set(digits.split("")).size < 3) return true; // e.g. 1212121212
+      const seq = "01234567890123456789";
+      const rev = "98765432109876543210";
+      for (let i = 0; i <= digits.length - 6; i++) {
+        const chunk = digits.slice(i, i + 6);
+        if (seq.includes(chunk) || rev.includes(chunk)) return true;
+      }
+      return false;
+    };
+
+    const validateWhatsAppWithCountry = (countryCode, rawNumber, rawConfirm) => {
+      const country = COUNTRY_DIALS.find((c) => c.code === countryCode) || COUNTRY_DIALS[0];
+      let digits = (rawNumber || "").replace(/\D/g, "");
+      let confirmDigits = (rawConfirm || "").replace(/\D/g, "");
+
+      if (country.code === "OTHER") {
+        if (!digits || digits.length < 8 || digits.length > 15) {
+          return { ok: false, error: "Please enter a full international WhatsApp number with country code (8–15 digits)." };
+        }
+        if (isLikelyFakeDigits(digits)) {
+          return { ok: false, error: "That doesn't look like a real WhatsApp number. Please enter your active number." };
+        }
+        if (digits !== confirmDigits) {
+          return { ok: false, error: "WhatsApp numbers do not match. Please double-check both fields." };
+        }
+        return { ok: true, formatted: `+${digits}`, countryName: "International" };
+      }
+
+      const dialDigits = country.dial.replace(/\D/g, "");
+      if (digits.startsWith(dialDigits) && digits.length > country.max) {
+        digits = digits.slice(dialDigits.length);
+      }
+      if (confirmDigits.startsWith(dialDigits) && confirmDigits.length > country.max) {
+        confirmDigits = confirmDigits.slice(dialDigits.length);
+      }
+      if (digits.startsWith("0") && digits.length === country.max + 1) {
+        digits = digits.slice(1);
+      }
+      if (confirmDigits.startsWith("0") && confirmDigits.length === country.max + 1) {
+        confirmDigits = confirmDigits.slice(1);
+      }
+
+      if (digits.length < country.min || digits.length > country.max) {
+        return {
+          ok: false,
+          error: `For ${country.name} (${country.dial}), please enter ${country.min === country.max ? country.min : `${country.min}–${country.max}`} digits (e.g. ${country.example}).`
+        };
+      }
+      if (country.mobileRegex && !country.mobileRegex.test(digits)) {
+        return {
+          ok: false,
+          error: `Please enter a valid ${country.name} mobile WhatsApp number (e.g. ${country.dial} ${country.example}).`
+        };
+      }
+      if (isLikelyFakeDigits(digits)) {
+        return {
+          ok: false,
+          error: "That doesn't look like a real mobile number. Please enter your genuine WhatsApp number."
+        };
+      }
+      if (digits !== confirmDigits) {
+        return {
+          ok: false,
+          error: "Your two WhatsApp number entries do not match. Please double-check."
+        };
+      }
+
+      return {
+        ok: true,
+        formatted: `${country.dial} ${digits}`,
+        countryName: country.name
+      };
     };
 
     const ItineraryPdfModal = ({
@@ -978,6 +1120,7 @@
       adults,
       children,
       currency = "USD",
+      checkInDate,
       planSummary,
       whatsappPlanUrl,
       onEmailPlan
@@ -998,7 +1141,9 @@
       const [leadGateOpen, setLeadGateOpen] = useState(false);
       const [pendingAction, setPendingAction] = useState("download");
       const [leadNameInput, setLeadNameInput] = useState("");
+      const [leadCountryCode, setLeadCountryCode] = useState(() => leadProfile?.countryCode || "GB");
       const [leadWaInput, setLeadWaInput] = useState("");
+      const [leadWaConfirmInput, setLeadWaConfirmInput] = useState("");
       const [leadError, setLeadError] = useState("");
 
       useEffect(() => {
@@ -1006,7 +1151,7 @@
         setShareStatus(null);
         setLeadGateOpen(false);
         setLeadError("");
-      }, [isOpen, stops, includeAirport, tier, adults, children, currency]);
+      }, [isOpen, stops, includeAirport, tier, adults, children, currency, checkInDate]);
 
       useEffect(() => {
         if (!isOpen) return;
@@ -1027,15 +1172,19 @@
           includeAirport,
           tier,
           adults,
-          children
+          children,
+          checkInDate
         });
-      }, [isOpen, stops, placeMap, fullPathNodes, legStats, includeAirport, tier, adults, children]);
+      }, [isOpen, stops, placeMap, fullPathNodes, legStats, includeAirport, tier, adults, children, checkInDate]);
 
       if (!isOpen || !dossier) return null;
 
       const pdfFilename = `GoLanka-Sri-Lanka-${dossier.totalDays}-Day-Itinerary.pdf`;
+      const hasUnlockedLead = Boolean(leadProfile && leadProfile.whatsapp);
+      const totalPax = adults + children;
+      const hidePriceForGroup = totalPax > 3;
 
-      // Combined tour transport & guide calculation (shown ONLY inside the PDF in USD + selected currency)
+      // Combined tour transport & guide calculation (shown ONLY inside PDF when <= 3 pax)
       const totalLkr = (legStats.totalKm * 130) + (dossier.totalNights * 5000);
       const usdPrice = Math.round(totalLkr / (DATA.currencies.USD?.lkrRate || 295));
       const localCurrencyInfo = DATA.currencies[currency] || DATA.currencies.USD;
@@ -1173,20 +1322,32 @@
       };
 
       const buildLeadPayload = (profile, source) => {
+        let dayCursor = 0;
         const hotelsDetail = stops
-          .map((s) => `${placeMap[s.id]?.shortName || s.id}: ${s.hotel || `GoLanka ${tier} recommendation`}`)
+          .map((s) => {
+            const sIn = addDaysIso(dossier.checkInIso, dayCursor);
+            const sOut = addDaysIso(sIn, s.nights);
+            dayCursor += s.nights;
+            const rateNote = s.customRateUsd ? ` (Seen: ~USD ${s.customRateUsd}/nt)` : "";
+            return `${placeMap[s.id]?.shortName || s.id} (${formatShortDate(sIn)} → ${formatShortDate(sOut)}): ${s.hotel || `GoLanka ${tier} recommendation`}${rateNote}`;
+          })
           .join(" | ");
         return {
           name: profile?.name || "Guest Traveller",
           whatsapp: profile?.whatsapp || "",
           route: routeLine,
+          travelDates: `${formatShortDate(dossier.checkInIso)} → ${formatShortDate(dossier.checkOutIso)}`,
           totalDays: dossier.totalDays,
           totalNights: dossier.totalNights,
           distanceKm: legStats.totalKm,
           adults,
           children,
           tier,
-          estimatedPrice: localPriceLabel ? `${usdPriceLabel} / ${localPriceLabel}` : usdPriceLabel,
+          estimatedPrice: hidePriceForGroup
+            ? `Custom Group Quote (${totalPax} Pax — Confirmed via Chat)`
+            : localPriceLabel
+              ? `${usdPriceLabel} / ${localPriceLabel}`
+              : usdPriceLabel,
           hotels: hotelsDetail,
           summary: planSummary || "",
           source,
@@ -1223,6 +1384,7 @@
               _captcha: "false",
               Customer_Name: leadRecord.name,
               Customer_WhatsApp: leadRecord.whatsapp,
+              Travel_Dates: leadRecord.travelDates,
               Trip_Duration: `${leadRecord.totalDays} Days / ${leadRecord.totalNights} Nights`,
               Route: leadRecord.route,
               Distance: `~${leadRecord.distanceKm} km (with city tours)`,
@@ -1363,14 +1525,18 @@
 
       const handleLeadGateSubmit = async (e) => {
         e.preventDefault();
-        const cleanWa = leadWaInput.trim();
-        const digits = cleanWa.replace(/\D/g, "");
-        if (digits.length < 7 || digits.length > 16) {
-          setLeadError("Please enter a valid WhatsApp number with country code (e.g. +94 77 123 4567).");
+        const check = validateWhatsAppWithCountry(leadCountryCode, leadWaInput, leadWaConfirmInput);
+        if (!check.ok) {
+          setLeadError(check.error);
           return;
         }
         const cleanName = leadNameInput.trim();
-        const profile = { name: cleanName, whatsapp: cleanWa };
+        const profile = {
+          name: cleanName,
+          whatsapp: check.formatted,
+          countryCode: leadCountryCode,
+          country: check.countryName
+        };
         try {
           localStorage.setItem("golanka_lead_profile", JSON.stringify(profile));
         } catch {
@@ -1383,16 +1549,150 @@
         const sourceMap = {
           email: "pdf_email_gate",
           whatsapp: "pdf_whatsapp_gate",
-          download: "pdf_download_gate"
+          download: "pdf_download_gate",
+          unlock: "pdf_unlock_view"
         };
-        dispatchGoLankaLead(buildLeadPayload(profile, sourceMap[pendingAction] || "pdf_download_gate"));
+        dispatchGoLankaLead(buildLeadPayload(profile, sourceMap[pendingAction] || "pdf_unlock_view"));
 
         if (pendingAction === "email" || pendingAction === "whatsapp") {
           await runSendPdfChannel(pendingAction, profile);
-        } else {
-          await runDownloadPdf(true);
+        } else if (pendingAction === "download") {
+          setTimeout(() => runDownloadPdf(true), 120);
         }
       };
+
+      const selectedDialObj = COUNTRY_DIALS.find((c) => c.code === leadCountryCode) || COUNTRY_DIALS[0];
+      const previewDigits = leadWaInput.replace(/\D/g, "").replace(/^0+/, "");
+      const previewFullWa =
+        selectedDialObj.code === "OTHER"
+          ? previewDigits ? `+${previewDigits}` : ""
+          : previewDigits ? `${selectedDialObj.dial} ${previewDigits}` : "";
+
+      const renderWhatsAppFormCard = (isUpdateModal = false) => (
+        <form
+          onClick={(e) => e.stopPropagation()}
+          onSubmit={handleLeadGateSubmit}
+          className="w-full max-w-md mx-auto rounded-3xl bg-forest text-white p-6 sm:p-7 border border-gold/30 shadow-2xl space-y-4"
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[10.5px] uppercase tracking-[0.22em] text-gold font-semibold">
+                {isUpdateModal ? "Update Contact Details" : "Unlock Custom Sri Lanka Itinerary"}
+              </p>
+              <h3 className="font-display font-bold text-xl mt-1 leading-snug">
+                {isUpdateModal
+                  ? "Update Your WhatsApp Number"
+                  : `Enter Your WhatsApp to View & Download (${dossier.totalDays} Days)`}
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => (isUpdateModal ? setLeadGateOpen(false) : onClose())}
+              aria-label="Close"
+              className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0"
+            >
+              {I.close("w-4 h-4")}
+            </button>
+          </div>
+
+          <p className="text-xs text-white/75 leading-relaxed">
+            Select your country and double-check your active WhatsApp number below to unlock your full AI-explained day-by-day itinerary &amp; PDF.
+          </p>
+
+          <div className="space-y-3">
+            <label className="block text-xs text-white/85 font-medium">
+              1. Select Your Country *
+              <select
+                value={leadCountryCode}
+                onChange={(e) => { setLeadCountryCode(e.target.value); setLeadError(""); }}
+                className="mt-1.5 w-full rounded-xl bg-white text-ink px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-gold cursor-pointer"
+              >
+                {COUNTRY_DIALS.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name} ({c.dial})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block text-xs text-white/85 font-medium">
+              2. WhatsApp Number ({selectedDialObj.dial}) *
+              <div className="mt-1.5 flex items-center rounded-xl bg-white overflow-hidden focus-within:ring-2 focus-within:ring-gold">
+                {selectedDialObj.code !== "OTHER" && (
+                  <span className="px-3 py-3 bg-sand text-ink font-display font-bold text-sm border-r border-ink/10 shrink-0">
+                    {selectedDialObj.dial}
+                  </span>
+                )}
+                <input
+                  type="tel"
+                  required
+                  autoFocus
+                  value={leadWaInput}
+                  onChange={(e) => { setLeadWaInput(e.target.value); setLeadError(""); }}
+                  placeholder={selectedDialObj.example}
+                  className="w-full min-w-0 bg-white text-ink px-3.5 py-3 text-sm font-medium placeholder:text-ink/40 focus:outline-none"
+                />
+              </div>
+            </label>
+
+            <label className="block text-xs text-white/85 font-medium">
+              3. Re-enter WhatsApp Number to Double-Check *
+              <div className="mt-1.5 flex items-center rounded-xl bg-white overflow-hidden focus-within:ring-2 focus-within:ring-gold">
+                {selectedDialObj.code !== "OTHER" && (
+                  <span className="px-3 py-3 bg-sand text-ink font-display font-bold text-sm border-r border-ink/10 shrink-0">
+                    {selectedDialObj.dial}
+                  </span>
+                )}
+                <input
+                  type="tel"
+                  required
+                  value={leadWaConfirmInput}
+                  onChange={(e) => { setLeadWaConfirmInput(e.target.value); setLeadError(""); }}
+                  placeholder="Type the same number again"
+                  className="w-full min-w-0 bg-white text-ink px-3.5 py-3 text-sm font-medium placeholder:text-ink/40 focus:outline-none"
+                />
+              </div>
+            </label>
+
+            {previewFullWa && (
+              <div className="rounded-xl bg-white/10 border border-gold/30 px-3 py-2 text-[11.5px] flex items-center justify-between gap-2">
+                <span className="text-white/70">Check format:</span>
+                <strong className="text-gold-light font-mono">{previewFullWa}</strong>
+              </div>
+            )}
+
+            <label className="block text-xs text-white/85 font-medium">
+              Your Name (optional)
+              <input
+                type="text"
+                value={leadNameInput}
+                onChange={(e) => setLeadNameInput(e.target.value)}
+                placeholder="e.g. Sarah Mitchell"
+                className="mt-1.5 w-full rounded-xl bg-white/95 text-ink px-3.5 py-2.5 text-sm font-medium placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold"
+              />
+            </label>
+          </div>
+
+          {leadError && (
+            <p className="text-xs text-red-200 font-medium bg-red-950/60 border border-red-400/40 rounded-xl px-3 py-2">
+              {leadError}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            className="w-full bg-gold hover:bg-gold-light text-ink font-display font-bold text-xs uppercase tracking-wider py-3.5 rounded-full transition-colors shadow-lg"
+          >
+            {isUpdateModal
+              ? "Save Verified WhatsApp Number"
+              : "Verify WhatsApp & Show My Itinerary →"}
+          </button>
+
+          <p className="text-[11px] text-center text-white/50">
+            No spam · Genuine numbers only · Used by GoLanka Travels to confirm your trip
+          </p>
+        </form>
+      );
 
       const routeLine = fullPathNodes
         .map((n) => (n.nights > 0 ? `${n.shortName} (${n.nights}n)` : n.shortName))
@@ -1401,10 +1701,15 @@
       return (
         <div
           onClick={onClose}
-          className={`pdf-print-overlay fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-2 sm:p-6 flex justify-center items-start ${
-            leadProfile?.whatsapp ? "is-lead-unlocked" : ""
+          className={`pdf-print-overlay fixed inset-0 z-50 bg-black/80 backdrop-blur-sm overflow-y-auto p-3 sm:p-6 flex justify-center ${
+            hasUnlockedLead ? "items-start is-lead-unlocked" : "items-center"
           }`}
         >
+          {!hasUnlockedLead ? (
+            <div className="no-print w-full flex justify-center">
+              {renderWhatsAppFormCard(false)}
+            </div>
+          ) : (
           <div
             onClick={(e) => e.stopPropagation()}
             className="w-full max-w-4xl my-1 sm:my-2 space-y-2.5 sm:space-y-3"
@@ -1417,7 +1722,7 @@
                     AI-Curated Sri Lanka Dossier
                   </p>
                   <p className="text-xs sm:text-sm font-semibold text-white truncate">
-                    {dossier.totalDays} Days / {dossier.totalNights} Nights · {leadProfile?.whatsapp ? `Unlocked (${leadProfile.whatsapp})` : "WhatsApp needed to download"}
+                    {dossier.totalDays} Days / {dossier.totalNights} Nights · Unlocked ({leadProfile.whatsapp})
                   </p>
                 </div>
                 <button
@@ -1430,22 +1735,22 @@
                 </button>
               </div>
               <div className="flex items-center gap-2">
-                {leadProfile?.whatsapp && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLeadWaInput(leadProfile.whatsapp || "");
-                      setLeadNameInput(leadProfile.name || "");
-                      setPendingAction("download");
-                      setLeadError("");
-                      setLeadGateOpen(true);
-                    }}
-                    className="bg-white/10 hover:bg-white/20 text-white/80 font-display font-medium text-[11px] px-3 py-2 rounded-full transition-colors truncate max-w-[140px]"
-                    title="Update WhatsApp number"
-                  >
-                    ✎ {leadProfile.whatsapp}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLeadCountryCode(leadProfile.countryCode || "GB");
+                    setLeadWaInput("");
+                    setLeadWaConfirmInput("");
+                    setLeadNameInput(leadProfile.name || "");
+                    setPendingAction("unlock");
+                    setLeadError("");
+                    setLeadGateOpen(true);
+                  }}
+                  className="bg-white/10 hover:bg-white/20 text-white/80 font-display font-medium text-[11px] px-3 py-2 rounded-full transition-colors truncate max-w-[155px]"
+                  title="Update WhatsApp number"
+                >
+                  ✎ {leadProfile.whatsapp}
+                </button>
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
@@ -1465,86 +1770,13 @@
               </div>
             </div>
 
-            {/* WhatsApp Lead Capture Gate Modal */}
+            {/* Optional Update WhatsApp Modal */}
             {leadGateOpen && (
               <div
                 onClick={() => setLeadGateOpen(false)}
                 className="no-print fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
               >
-                <form
-                  onClick={(e) => e.stopPropagation()}
-                  onSubmit={handleLeadGateSubmit}
-                  className="w-full max-w-md rounded-3xl bg-forest text-white p-6 sm:p-7 border border-gold/30 shadow-2xl space-y-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-[10.5px] uppercase tracking-[0.22em] text-gold font-semibold">
-                        Free Personalized Dossier
-                      </p>
-                      <h3 className="font-display font-bold text-xl mt-1 leading-snug">
-                        Enter Your WhatsApp Number to Download PDF
-                      </h3>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setLeadGateOpen(false)}
-                      aria-label="Close WhatsApp prompt"
-                      className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0"
-                    >
-                      {I.close("w-4 h-4")}
-                    </button>
-                  </div>
-
-                  <p className="text-xs text-white/75 leading-relaxed">
-                    Get instant access to your bespoke <strong className="text-gold-light">{dossier.totalDays}-Day Sri Lanka PDF</strong> plus live hotel &amp; seasonal rate assistance from GoLanka Travels.
-                  </p>
-
-                  <div className="space-y-3">
-                    <label className="block text-xs text-white/80 font-medium">
-                      WhatsApp Number (with country code) *
-                      <input
-                        type="tel"
-                        required
-                        autoFocus
-                        value={leadWaInput}
-                        onChange={(e) => { setLeadWaInput(e.target.value); setLeadError(""); }}
-                        placeholder="e.g. +94 77 123 4567 or +44 7700 900123"
-                        className="mt-1.5 w-full rounded-xl bg-white text-ink px-4 py-3 text-sm font-medium placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold"
-                      />
-                    </label>
-                    <label className="block text-xs text-white/80 font-medium">
-                      Your Name (optional)
-                      <input
-                        type="text"
-                        value={leadNameInput}
-                        onChange={(e) => setLeadNameInput(e.target.value)}
-                        placeholder="e.g. Sarah Mitchell"
-                        className="mt-1.5 w-full rounded-xl bg-white/95 text-ink px-4 py-2.5 text-sm font-medium placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-gold"
-                      />
-                    </label>
-                  </div>
-
-                  {leadError && (
-                    <p className="text-xs text-red-300 font-medium bg-red-950/50 border border-red-400/30 rounded-xl px-3 py-2">
-                      {leadError}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="w-full bg-gold hover:bg-gold-light text-ink font-display font-bold text-xs uppercase tracking-wider py-3.5 rounded-full transition-colors shadow-lg"
-                  >
-                    {pendingAction === "email"
-                      ? "Unlock PDF & Open Email →"
-                      : pendingAction === "whatsapp"
-                        ? "Unlock PDF & Open WhatsApp →"
-                        : "Unlock & Download Original PDF ↓"}
-                  </button>
-
-                  <p className="text-[11px] text-center text-white/50">
-                    No spam · Used only by GoLanka Travels for your trip itinerary
-                  </p>
-                </form>
+                {renderWhatsAppFormCard(true)}
               </div>
             )}
 
@@ -1584,9 +1816,12 @@
                   {/* Summary Metrics Row */}
                   <div className="pdf-metrics-grid grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6">
                     <div className="rounded-xl bg-white/10 p-3">
-                      <p className="text-[10px] uppercase tracking-wider text-white/60">Duration</p>
+                      <p className="text-[10px] uppercase tracking-wider text-white/60">Dates &amp; Duration</p>
                       <p className="font-display font-bold text-sm mt-0.5">
                         {dossier.totalDays} Days / {dossier.totalNights} Nights
+                      </p>
+                      <p className="text-[10.5px] text-gold-light mt-0.5">
+                        {formatShortDate(dossier.checkInIso)} → {formatShortDate(dossier.checkOutIso)}
                       </p>
                     </div>
                     <div className="rounded-xl bg-white/10 p-3">
@@ -1610,27 +1845,43 @@
                     </div>
                   </div>
 
-                  {/* PDF-Only Estimated Price (USD + Selected Currency) */}
-                  <div className="mt-4 rounded-xl bg-white/10 border border-gold/30 p-3.5 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-wider text-gold font-semibold">
-                        Estimated Transport Cost Only
-                      </p>
-                      <p className="text-[11px] text-white/80 mt-0.5 leading-snug">
-                        Private vehicle, chauffeur-guide &amp; city tours. We will send your hotel charges after finalizing.
-                      </p>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-display font-bold text-lg text-gold-light leading-tight">
-                        {usdPriceLabel}
-                      </p>
-                      {localPriceLabel && (
-                        <p className="font-display font-bold text-sm text-white leading-tight mt-0.5">
-                          {localPriceLabel}
+                  {/* PDF-Only Estimated Price (Hidden when > 3 pax) */}
+                  {hidePriceForGroup ? (
+                    <div className="mt-4 rounded-xl bg-white/10 border border-gold/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-gold font-semibold">
+                          Custom Group Quote ({totalPax} Travellers)
                         </p>
-                      )}
+                        <p className="text-[11px] text-white/85 mt-0.5 leading-snug">
+                          For groups of more than 3 guests, we arrange a spacious private van or mini-coach. Transport &amp; hotel charges will be sent directly via chat.
+                        </p>
+                      </div>
+                      <span className="text-xs font-display font-bold text-gold-light shrink-0">
+                        Confirm via Chat
+                      </span>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="mt-4 rounded-xl bg-white/10 border border-gold/30 p-3.5 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-[10px] uppercase tracking-wider text-gold font-semibold">
+                          Estimated Transport Cost Only
+                        </p>
+                        <p className="text-[11px] text-white/80 mt-0.5 leading-snug">
+                          Private vehicle, chauffeur-guide &amp; city tours. We will send your hotel charges after finalizing.
+                        </p>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <p className="font-display font-bold text-lg text-gold-light leading-tight">
+                          {usdPriceLabel}
+                        </p>
+                        {localPriceLabel && (
+                          <p className="font-display font-bold text-sm text-white leading-tight mt-0.5">
+                            {localPriceLabel}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1648,29 +1899,50 @@
 
                 {/* Accommodation At-a-Glance */}
                 <div className="pdf-avoid-break rounded-2xl bg-white p-5 sm:p-6 border border-ink/10 shadow-sm">
-                  <p className="text-[10.5px] uppercase tracking-[0.22em] text-ocean font-bold mb-3">
-                    Selected Destinations &amp; Hotel Plan
-                  </p>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                    <p className="text-[10.5px] uppercase tracking-[0.22em] text-ocean font-bold">
+                      Selected Destinations &amp; Hotel Plan (BB Guide)
+                    </p>
+                    <p className="text-[10.5px] text-ink/55 italic">
+                      Indicative Booking.com / Agoda BB rates · Final charges confirmed after chat
+                    </p>
+                  </div>
                   <div className="pdf-hotels-grid grid sm:grid-cols-2 gap-2.5 text-xs">
-                    {stops.map((s, idx) => {
-                      const info = placeMap[s.id];
-                      return (
-                        <div
-                          key={`stay-${s.id}`}
-                          className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sand/70 border border-ink/5"
-                        >
-                          <div className="min-w-0">
-                            <span className="font-display font-bold text-ink">
-                              {idx + 1}. {info.shortName}
-                            </span>
-                            <span className="text-ink/60"> · {s.nights} {s.nights === 1 ? "night" : "nights"}</span>
-                            <p className="text-[11px] text-ocean truncate mt-0.5">
-                              {s.hotel ? `${s.hotel}` : `GoLanka ${tier} Recommendation`}
-                            </p>
+                    {(() => {
+                      let nightOffset = 0;
+                      return stops.map((s, idx) => {
+                        const info = placeMap[s.id];
+                        const hotelObj = info?.hotels?.find((h) => h.name === s.hotel);
+                        const stopIn = addDaysIso(dossier.checkInIso, nightOffset);
+                        const stopOut = addDaysIso(stopIn, s.nights);
+                        nightOffset += s.nights;
+                        const effectiveRateUsd = s.customRateUsd ? Number(s.customRateUsd) : hotelObj?.bbUsd || 0;
+                        return (
+                          <div
+                            key={`stay-${s.id}`}
+                            className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sand/70 border border-ink/5"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-display font-bold text-ink">
+                                {idx + 1}. {info.shortName}
+                              </span>
+                              <span className="text-ink/60"> · {s.nights} {s.nights === 1 ? "night" : "nights"}</span>
+                              <p className="text-[10px] text-ink/60 mt-0.5">
+                                {formatShortDate(stopIn)} → {formatShortDate(stopOut)}
+                              </p>
+                              <p className="text-[11px] text-ocean truncate mt-0.5">
+                                {s.hotel ? `${s.hotel}` : `GoLanka ${tier} Recommendation`}
+                              </p>
+                              <p className="text-[10px] text-ink/60 mt-0.5">
+                                {effectiveRateUsd > 0
+                                  ? `Est. BB: From ~USD ${effectiveRateUsd}/nt (~USD ${effectiveRateUsd * s.nights} total) · Confirm after chat`
+                                  : "BB rate confirmed after chat"}
+                              </p>
+                            </div>
                           </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      });
+                    })()}
                   </div>
                 </div>
 
@@ -1699,7 +1971,7 @@
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
                         <span className="absolute top-3 left-3 bg-forest text-gold-light font-display font-bold text-xs tracking-wider uppercase px-3 py-1 rounded-full shadow-md border border-gold/30">
-                          Day {d.dayNumber}
+                          Day {d.dayNumber} · {d.dateLabel}
                         </span>
                         <span className="absolute top-3 right-3 bg-white/95 text-ink font-medium text-[11px] px-3 py-1 rounded-full shadow-sm">
                           {d.transferBadge}
@@ -1813,6 +2085,7 @@
               </div>
             </div>
           </div>
+          )}
         </div>
       );
     };
@@ -1859,6 +2132,8 @@
       setAdults,
       children,
       setChildren,
+      checkInDate,
+      setCheckInDate,
       currency,
       onUseCustomRoute,
       onSyncSummary
@@ -1866,6 +2141,7 @@
       const [manualCityName, setManualCityName] = useState("");
       const [manualCityNights, setManualCityNights] = useState(2);
       const [showMobileMap, setShowMobileMap] = useState(false);
+      const [rateEditOpenId, setRateEditOpenId] = useState(null);
 
       const allPlaces = useMemo(
         () => [...DATA.plannerPlaces, ...customPlaces],
@@ -1952,14 +2228,46 @@
       const updateNights = (id, delta) => {
         setStops((prev) =>
           prev.map((s) =>
-            s.id === id ? { ...s, nights: Math.max(1, Math.min(6, s.nights + delta)) } : s
+            s.id === id ? { ...s, nights: Math.max(1, Math.min(14, s.nights + delta)) } : s
           )
         );
       };
 
-      const updateHotel = (id, hotelName) => {
+      const updateStopNightsExact = (id, exactNights) => {
+        const clamped = Math.max(1, Math.min(14, exactNights));
         setStops((prev) =>
-          prev.map((s) => (s.id === id ? { ...s, hotel: hotelName } : s))
+          prev.map((s) => (s.id === id ? { ...s, nights: clamped } : s))
+        );
+      };
+
+      const updateHotel = (id, hotelName) => {
+        if (hotelName === "__custom__") {
+          setStops((prev) =>
+            prev.map((s) =>
+              s.id === id
+                ? { ...s, isCustomHotel: true, hotel: s.isCustomHotel ? s.hotel : "", customRateUsd: "" }
+                : s
+            )
+          );
+          return;
+        }
+        setStops((prev) =>
+          prev.map((s) =>
+            s.id === id ? { ...s, isCustomHotel: false, hotel: hotelName, customRateUsd: "" } : s
+          )
+        );
+      };
+
+      const updateCustomHotelName = (id, hotelName) => {
+        setStops((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, isCustomHotel: true, hotel: hotelName } : s))
+        );
+      };
+
+      const updateCustomRateUsd = (id, rawVal) => {
+        const cleaned = (rawVal || "").replace(/[^\d]/g, "").slice(0, 4);
+        setStops((prev) =>
+          prev.map((s) => (s.id === id ? { ...s, customRateUsd: cleaned } : s))
         );
       };
 
@@ -2022,6 +2330,49 @@
 
       const totalNights = stops.reduce((sum, s) => sum + s.nights, 0);
       const totalDays = totalNights > 0 ? totalNights + 1 : 0;
+      const todayIso = useMemo(() => toIsoDate(new Date()), []);
+      const safeCheckIn = checkInDate && parseIsoDateUtc(checkInDate) !== null && checkInDate >= todayIso
+        ? checkInDate
+        : getDefaultCheckInIso();
+      const tripCheckOut = addDaysIso(safeCheckIn, Math.max(1, totalNights));
+
+      const stopDateRanges = useMemo(() => {
+        let cursor = 0;
+        return stops.map((s) => {
+          const checkIn = addDaysIso(safeCheckIn, cursor);
+          const checkOut = addDaysIso(checkIn, s.nights);
+          cursor += s.nights;
+          return { checkIn, checkOut };
+        });
+      }, [stops, safeCheckIn]);
+
+      const handleTripCheckOutChange = (newOutIso) => {
+        if (!newOutIso) return;
+        const desiredTotal = diffDaysIso(safeCheckIn, newOutIso);
+        if (desiredTotal < 1) return;
+        if (stops.length === 0) return;
+        const minTotal = stops.length;
+        const maxTotal = stops.length * 14;
+        let targetTotal = Math.max(minTotal, Math.min(maxTotal, desiredTotal));
+        setStops((prev) => {
+          const next = prev.map((s) => ({ ...s }));
+          let current = next.reduce((acc, item) => acc + item.nights, 0);
+          let idx = next.length - 1;
+          while (current !== targetTotal) {
+            if (current < targetTotal) {
+              if (next[idx].nights < 14) {
+                next[idx].nights += 1;
+                current += 1;
+              }
+            } else if (next[idx].nights > 1) {
+              next[idx].nights -= 1;
+              current -= 1;
+            }
+            idx = idx === 0 ? next.length - 1 : idx - 1;
+          }
+          return next;
+        });
+      };
 
       const buildPlanSummary = () => {
         if (stops.length === 0) return "";
@@ -2029,13 +2380,18 @@
           .map((n) => (n.nights > 0 ? `${n.shortName} (${n.nights}n)` : n.shortName))
           .join(" → ");
         const hotelLines = stops
-          .map((s) => `• ${placeMap[s.id]?.shortName || s.id}: ${s.hotel || `GoLanka ${tier} recommendation`}`)
+          .map((s, idx) => {
+            const dates = stopDateRanges[idx];
+            const dateStr = dates ? `${formatShortDate(dates.checkIn)} → ${formatShortDate(dates.checkOut)}` : "";
+            const rateStr = s.customRateUsd ? ` (~USD ${s.customRateUsd}/nt seen)` : "";
+            return `• ${placeMap[s.id]?.shortName || s.id}${dateStr ? ` [${dateStr}]` : ""}: ${s.hotel || `GoLanka ${tier} recommendation`}${rateStr}`;
+          })
           .join("\n");
         return (
-          `Custom Sri Lanka Trip Plan (${totalDays} Days / ${totalNights} Nights, ${adults} Adults${children > 0 ? `, ${children} Children` : ""}, ~${legStats.totalKm} km with city tours)\n` +
+          `Custom Sri Lanka Trip Plan (${formatShortDate(safeCheckIn)} → ${formatShortDate(tripCheckOut)} · ${totalDays} Days / ${totalNights} Nights, ${adults} Adults${children > 0 ? `, ${children} Children` : ""}, ~${legStats.totalKm} km with city tours)\n` +
           `Route: ${routeText}\n` +
           `Hotel Preference (${tier}):\n${hotelLines}\n` +
-          `Please share availability & final rate.`
+          `Please share live availability & final rate.`
         );
       };
 
@@ -2043,7 +2399,7 @@
         if (onSyncSummary) {
           onSyncSummary(stops.length > 0 ? buildPlanSummary() : "");
         }
-      }, [stops, includeAirport, tier, adults, children, fullPathNodes, legStats]);
+      }, [stops, includeAirport, tier, adults, children, fullPathNodes, legStats, safeCheckIn]);
 
       const whatsappPlanUrl = useMemo(() => {
         if (stops.length === 0) return `https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}`;
@@ -2369,15 +2725,53 @@
                   </form>
                 </div>
 
-                {/* Step 2: Reorder Stops, Nights & Simple Booking.com Hotel Picker */}
+                {/* Step 2: Travel Dates, Reorder Stops, Nights & Any Hotel / Live Booking.com & Agoda Rates */}
                 <div className="rounded-3xl bg-sand p-4 sm:p-6 border border-ink/10 overflow-hidden">
-                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5">
                     <p className="text-[11px] uppercase tracking-[0.2em] text-ocean font-semibold">
-                      Step 2 · Nights &amp; Optional Hotel Picks ({stops.length} stops)
+                      Step 2 · Travel Dates, Nights &amp; Hotels ({stops.length} stops)
                     </p>
                     <span className="text-xs text-ink/55">
-                      Leave on "Suggest for me" to keep it effortless
+                      Pick any listed or custom hotel · Check live rates
                     </span>
+                  </div>
+
+                  {/* Trip-Level Check-in & Check-out Dates Bar */}
+                  <div className="bg-white rounded-2xl p-3 sm:p-3.5 border border-ink/10 shadow-sm mb-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+                    <label className="block text-[11px] font-semibold text-ink/70">
+                      Trip Check-in Date
+                      <input
+                        type="date"
+                        min={todayIso}
+                        value={safeCheckIn}
+                        onChange={(e) => {
+                          if (e.target.value) setCheckInDate(e.target.value);
+                        }}
+                        className="mt-1 w-full bg-sand/70 border border-ink/15 rounded-xl px-3 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-ocean"
+                      />
+                    </label>
+                    <label className="block text-[11px] font-semibold text-ink/70">
+                      Trip Check-out Date
+                      <input
+                        type="date"
+                        min={addDaysIso(safeCheckIn, Math.max(1, stops.length || 1))}
+                        max={addDaysIso(safeCheckIn, Math.max(14, (stops.length || 1) * 14))}
+                        value={tripCheckOut}
+                        disabled={stops.length === 0}
+                        onChange={(e) => handleTripCheckOutChange(e.target.value)}
+                        className="mt-1 w-full bg-sand/70 border border-ink/15 rounded-xl px-3 py-1.5 text-xs font-semibold text-ink focus:outline-none focus:border-ocean disabled:opacity-50"
+                      />
+                    </label>
+                    <div className="rounded-xl bg-forest/5 border border-forest/10 px-3 py-2 flex flex-col justify-center">
+                      <span className="text-[10px] uppercase tracking-wider text-ocean font-bold">
+                        Live OTA Rate Sync
+                      </span>
+                      <span className="text-[11px] text-ink/75 mt-0.5 leading-snug">
+                        {stops.length > 0
+                          ? `${totalNights} nts · Dates auto-fill Booking.com & Agoda`
+                          : "Add cities above to sync check-in dates"}
+                      </span>
+                    </div>
                   </div>
 
                   {stops.length === 0 ? (
@@ -2392,10 +2786,20 @@
                       {stops.map((s, idx) => {
                         const info = placeMap[s.id];
                         const leg = includeAirport ? legStats.legs[idx] : idx > 0 ? legStats.legs[idx - 1] : null;
-                        const bookingQuery = s.hotel
-                          ? `${s.hotel}, ${info.shortName}, Sri Lanka`
+                        const stopDates = stopDateRanges[idx] || { checkIn: safeCheckIn, checkOut: addDaysIso(safeCheckIn, s.nights) };
+                        const trimmedHotel = (s.hotel || "").trim();
+                        const bookingQuery = trimmedHotel
+                          ? `${trimmedHotel}, ${info.shortName}, Sri Lanka`
                           : `${info.shortName}, Sri Lanka`;
-                        const bookingUrl = `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(bookingQuery)}`;
+                        const bookingUrl = `https://www.booking.com/searchresults.html?ss=${encodeURIComponent(bookingQuery)}&checkin=${stopDates.checkIn}&checkout=${stopDates.checkOut}&group_adults=${adults}&group_children=${children}&no_rooms=1`;
+                        const agodaUrl = `https://www.agoda.com/search?textToSearch=${encodeURIComponent(bookingQuery)}&checkIn=${stopDates.checkIn}&checkOut=${stopDates.checkOut}&los=${s.nights}&adults=${adults}&children=${children}&rooms=1&currencyCode=USD`;
+                        const selectedHotelObj = !s.isCustomHotel ? info.hotels?.find((h) => h.name === s.hotel) : null;
+                        const hasCatalogHotels = info.hotels && info.hotels.length > 0;
+                        const isCustomInputMode = !hasCatalogHotels || Boolean(s.isCustomHotel);
+                        const displayedRateUsd = s.customRateUsd
+                          ? Number(s.customRateUsd)
+                          : selectedHotelObj?.bbUsd || 0;
+                        const isRateEditorOpen = rateEditOpenId === s.id;
 
                         return (
                           <div
@@ -2493,57 +2897,170 @@
                               </div>
                             </div>
 
-                            {/* Simple Optional Booking.com Hotel Selector */}
-                            {info.hotels && info.hotels.length > 0 ? (
-                              <div className="rounded-xl bg-sand/60 p-2.5 sm:bg-transparent sm:p-0 sm:pt-2 sm:rounded-none sm:border-t sm:border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs min-w-0">
-                                <div className="flex items-center gap-2 flex-1 min-w-0 w-full">
-                                  <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
-                                  <select
-                                    aria-label={`Select hotel in ${info.shortName}`}
-                                    value={s.hotel}
-                                    onChange={(e) => updateHotel(s.id, e.target.value)}
-                                    className="w-full min-w-0 max-w-full sm:max-w-xs bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-2 sm:py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-ocean cursor-pointer truncate"
-                                  >
-                                    <option value="">Let GoLanka suggest best hotel</option>
-                                    {info.hotels.map((h) => (
-                                      <option key={h.name} value={h.name}>
-                                        {h.name} ({h.tier})
-                                      </option>
-                                    ))}
-                                  </select>
+                            {/* Per-Stop Check-in & Check-out Dates Row */}
+                            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-sand/45 border border-ink/10 text-[11px]">
+                              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-ink/55 font-semibold">Check-in:</span>
+                                  {idx === 0 ? (
+                                    <input
+                                      type="date"
+                                      aria-label={`${info.shortName} check-in date`}
+                                      min={todayIso}
+                                      value={stopDates.checkIn}
+                                      onChange={(e) => {
+                                        if (e.target.value) setCheckInDate(e.target.value);
+                                      }}
+                                      className="bg-white border border-ink/15 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-ink focus:outline-none focus:border-ocean"
+                                    />
+                                  ) : (
+                                    <span className="font-semibold text-ink bg-white/80 border border-ink/10 rounded-lg px-2 py-0.5">
+                                      {formatShortDate(stopDates.checkIn)}
+                                    </span>
+                                  )}
                                 </div>
-                                <a
-                                  href={bookingUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-[#003580]/10 sm:bg-transparent sm:p-0 text-[11px] font-semibold text-[#003580] hover:underline shrink-0"
-                                >
-                                  Check photos on Booking.com ↗
-                                </a>
-                              </div>
-                            ) : (
-                              <div className="rounded-xl bg-sand/60 p-2.5 sm:bg-transparent sm:p-0 sm:pt-2 sm:rounded-none sm:border-t sm:border-ink/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs min-w-0">
-                                <div className="flex items-center gap-2 flex-1 min-w-0 w-full">
-                                  <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
+                                <div className="flex items-center gap-1.5">
+                                  <span className="text-ink/55 font-semibold">Check-out:</span>
                                   <input
-                                    type="text"
-                                    aria-label={`Optional hotel name in ${info.shortName}`}
-                                    value={s.hotel}
-                                    onChange={(e) => updateHotel(s.id, e.target.value)}
-                                    placeholder={`Optional hotel in ${info.shortName}`}
-                                    className="w-full min-w-0 max-w-full sm:max-w-xs bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-2 sm:py-1.5 text-xs font-medium text-ink placeholder:text-ink/45 focus:outline-none focus:border-ocean"
+                                    type="date"
+                                    aria-label={`${info.shortName} check-out date`}
+                                    min={addDaysIso(stopDates.checkIn, 1)}
+                                    max={addDaysIso(stopDates.checkIn, 14)}
+                                    value={stopDates.checkOut}
+                                    onChange={(e) => {
+                                      if (!e.target.value) return;
+                                      const n = diffDaysIso(stopDates.checkIn, e.target.value);
+                                      if (n >= 1) updateStopNightsExact(s.id, n);
+                                    }}
+                                    className="bg-white border border-ink/15 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-ink focus:outline-none focus:border-ocean"
                                   />
                                 </div>
-                                <a
-                                  href={bookingUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="inline-flex items-center justify-center px-3 py-1.5 rounded-lg bg-[#003580]/10 sm:bg-transparent sm:p-0 text-[11px] font-semibold text-[#003580] hover:underline shrink-0"
-                                >
-                                  Check photos on Booking.com ↗
-                                </a>
                               </div>
-                            )}
+                              <span className="text-[10.5px] text-ocean font-semibold">
+                                {s.nights} {s.nights === 1 ? "night" : "nights"} stay
+                              </span>
+                            </div>
+
+                            {/* Hotel Picker (Catalog + Any Other Custom Hotel) + Date-Synced Booking.com & Agoda Links */}
+                            <div className="rounded-xl bg-sand/60 p-2.5 sm:bg-transparent sm:p-0 sm:pt-2 sm:rounded-none sm:border-t sm:border-ink/10 space-y-2 text-xs min-w-0">
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+                                {!isCustomInputMode ? (
+                                  <div className="flex items-center gap-2 flex-1 min-w-0 w-full">
+                                    <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
+                                    <select
+                                      aria-label={`Select hotel in ${info.shortName}`}
+                                      value={s.hotel}
+                                      onChange={(e) => updateHotel(s.id, e.target.value)}
+                                      className="w-full min-w-0 max-w-full sm:max-w-sm bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-2 sm:py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-ocean cursor-pointer truncate"
+                                    >
+                                      <option value="">Let GoLanka suggest best hotel</option>
+                                      {info.hotels.map((h) => (
+                                        <option key={h.name} value={h.name}>
+                                          {h.name} ({h.tier} · From ~USD {h.bbUsd}/nt BB)
+                                        </option>
+                                      ))}
+                                      <option value="__custom__">＋ Add any other hotel (custom)...</option>
+                                    </select>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 flex-1 min-w-0 w-full">
+                                    <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
+                                    <input
+                                      type="text"
+                                      aria-label={`Custom hotel name in ${info.shortName}`}
+                                      value={s.hotel}
+                                      onChange={(e) => updateCustomHotelName(s.id, e.target.value)}
+                                      placeholder={`Type any hotel in ${info.shortName}...`}
+                                      className="flex-1 min-w-[140px] bg-white sm:bg-sand/70 border border-ocean/40 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink placeholder:text-ink/45 focus:outline-none focus:border-ocean"
+                                    />
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      aria-label={`Optional live BB rate USD for ${info.shortName}`}
+                                      value={s.customRateUsd || ""}
+                                      onChange={(e) => updateCustomRateUsd(s.id, e.target.value)}
+                                      placeholder="USD/nt"
+                                      title="Optional: enter live rate seen on Agoda/Booking"
+                                      className="w-20 bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2 py-1.5 text-xs font-semibold text-ink placeholder:text-ink/40 focus:outline-none focus:border-ocean text-center"
+                                    />
+                                    {hasCatalogHotels && (
+                                      <button
+                                        type="button"
+                                        onClick={() => updateHotel(s.id, "")}
+                                        className="px-2 py-1.5 rounded-lg border border-ink/15 text-[11px] font-semibold text-ink/70 hover:bg-sand shrink-0"
+                                        title="Back to hotel list"
+                                      >
+                                        List
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <a
+                                    href={bookingUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title={`Check live rate for ${stopDates.checkIn} → ${stopDates.checkOut} on Booking.com`}
+                                    className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-[#003580]/10 text-[11px] font-semibold text-[#003580] hover:underline whitespace-nowrap"
+                                  >
+                                    Booking.com ↗
+                                  </a>
+                                  <a
+                                    href={agodaUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title={`Check live rate for ${stopDates.checkIn} → ${stopDates.checkOut} on Agoda`}
+                                    className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-[#c53030]/10 text-[11px] font-semibold text-[#9b2c2c] hover:underline whitespace-nowrap"
+                                  >
+                                    Agoda ↗
+                                  </a>
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/60 leading-snug">
+                                <span>
+                                  {displayedRateUsd > 0
+                                    ? `Est. BB Rate: From ~USD ${displayedRateUsd}/night (~USD ${displayedRateUsd * s.nights} for ${s.nights} ${s.nights === 1 ? "nt" : "nts"}) · Live-check dates & confirm after chat.`
+                                    : hasCatalogHotels
+                                      ? "Click Booking.com / Agoda to check live date rates · Final hotel rate confirmed after chat."
+                                      : "Enter any hotel & live date rate · Final hotel rate confirmed after chat."}
+                                </span>
+
+                                {!isCustomInputMode && s.hotel && (
+                                  <div className="flex items-center gap-1.5">
+                                    {isRateEditorOpen ? (
+                                      <>
+                                        <span className="text-[10.5px] font-semibold text-ocean">Seen rate USD:</span>
+                                        <input
+                                          type="text"
+                                          inputMode="numeric"
+                                          value={s.customRateUsd || ""}
+                                          onChange={(e) => updateCustomRateUsd(s.id, e.target.value)}
+                                          placeholder={selectedHotelObj?.bbUsd ? String(selectedHotelObj.bbUsd) : "85"}
+                                          className="w-16 bg-white border border-ocean/40 rounded-md px-2 py-0.5 text-[11px] font-semibold text-ink text-center focus:outline-none"
+                                        />
+                                        <button
+                                          type="button"
+                                          onClick={() => setRateEditOpenId(null)}
+                                          className="text-[10.5px] font-semibold text-ocean hover:underline"
+                                        >
+                                          Done
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => setRateEditOpenId(s.id)}
+                                        className="text-[10.5px] font-semibold text-ocean hover:underline shrink-0"
+                                      >
+                                        Saw lower rate? Update USD
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
                           </div>
                         );
                       })}
@@ -2672,6 +3189,7 @@
             tier={tier}
             adults={adults}
             children={children}
+            checkInDate={safeCheckIn}
             currency={currency}
             planSummary={stops.length > 0 ? buildPlanSummary() : ""}
             whatsappPlanUrl={whatsappPlanUrl}
@@ -3128,6 +3646,11 @@
       const [tier, setTier] = useState(() => savedPlan?.tier || "4★ Premium");
       const [adults, setAdults] = useState(() => savedPlan?.adults || 2);
       const [children, setChildren] = useState(() => savedPlan?.children || 0);
+      const [checkInDate, setCheckInDate] = useState(() => {
+        const today = toIsoDate(new Date());
+        const saved = savedPlan?.checkInDate;
+        return saved && saved >= today ? saved : getDefaultCheckInIso();
+      });
       const [activePlanSummary, setActivePlanSummary] = useState("");
 
       useEffect(() => { localStorage.setItem("golanka_currency_v2", currency); }, [currency]);
@@ -3136,10 +3659,10 @@
         try {
           localStorage.setItem(
             "golanka_custom_plan_v1",
-            JSON.stringify({ stops, customPlaces, includeAirport, tier, adults, children })
+            JSON.stringify({ stops, customPlaces, includeAirport, tier, adults, children, checkInDate })
           );
         } catch {}
-      }, [stops, customPlaces, includeAirport, tier, adults, children]);
+      }, [stops, customPlaces, includeAirport, tier, adults, children, checkInDate]);
 
       useEffect(() => {
         const onHash = () => setActivePage(resolvePageFromHash(window.location.hash));
@@ -3218,6 +3741,8 @@
                 setAdults={setAdults}
                 children={children}
                 setChildren={setChildren}
+                checkInDate={checkInDate}
+                setCheckInDate={setCheckInDate}
                 currency={currency}
                 onUseCustomRoute={onUseCustomRoute}
                 onSyncSummary={setActivePlanSummary}
