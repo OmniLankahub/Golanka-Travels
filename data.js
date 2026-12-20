@@ -520,6 +520,95 @@ window.GOLANKA_DATA = {
       map: { x: 67, y: 330 },
       labelSide: "left",
       dy: 4
+    },
+    {
+      id: "arugam-bay",
+      name: "Arugam Bay",
+      shortName: "Arugam Bay",
+      tag: "Surf & East Coast",
+      defaultNights: 2,
+      image: "./assets/images/arugam-bay.jpg",
+      lat: 6.8406,
+      lng: 81.8364,
+      googleQuery: "Arugam Bay Beach, Sri Lanka",
+      hotels: [
+        { name: "The Spice Trail", tier: "3★ Boutique" },
+        { name: "Hideaway Resort Arugam Bay", tier: "3★ Boutique" },
+        { name: "Paper Moon Kudils", tier: "4★ Premium" },
+        { name: "Stardust Beach Hotel", tier: "4★ Premium" },
+        { name: "Bay Vista Hotel Arugam Bay", tier: "4★ Premium" },
+        { name: "Jetwing Surf Pottuvil", tier: "5★ Luxury" },
+        { name: "Karpaha Sands Kalkudah", tier: "5★ Luxury" }
+      ],
+      map: { x: 268, y: 334 },
+      labelSide: "right",
+      dy: 4
+    },
+    {
+      id: "anuradhapura",
+      name: "Anuradhapura",
+      shortName: "Anuradhapura",
+      tag: "Sacred Ancient City",
+      defaultNights: 2,
+      image: "./assets/images/anuradhapura.jpg",
+      lat: 8.3114,
+      lng: 80.4037,
+      googleQuery: "Ruwanwelisaya Stupa, Anuradhapura, Sri Lanka",
+      hotels: [
+        { name: "The Sanctuary at Tissawewa", tier: "3★ Boutique" },
+        { name: "Rajarata Hotel Anuradhapura", tier: "4★ Premium" },
+        { name: "Heritage Hotel Anuradhapura", tier: "4★ Premium" },
+        { name: "Forest Rock Garden Resort", tier: "4★ Premium" },
+        { name: "Taruvilla Villu", tier: "5★ Luxury" },
+        { name: "Ulagalla by Uga Escapes", tier: "5★ Luxury" }
+      ],
+      map: { x: 122, y: 185 },
+      labelSide: "left",
+      dy: 4
+    },
+    {
+      id: "trincomalee",
+      name: "Trincomalee",
+      shortName: "Trincomalee",
+      tag: "Nilaveli & Coral Reefs",
+      defaultNights: 2,
+      image: "./assets/images/trincomalee.jpg",
+      lat: 8.5874,
+      lng: 81.2152,
+      googleQuery: "Nilaveli Beach & Koneswaram Temple, Trincomalee, Sri Lanka",
+      hotels: [
+        { name: "Pigeon Island Beach Resort", tier: "3★ Boutique" },
+        { name: "Anantamaa Hotel Trincomalee", tier: "4★ Premium" },
+        { name: "Trinco Blu by Cinnamon", tier: "4★ Premium" },
+        { name: "Nilaveli Beach Hotel", tier: "4★ Premium" },
+        { name: "Amaranthe Bay Resort & Spa", tier: "5★ Luxury" },
+        { name: "Jungle Beach by Uga Escapes", tier: "5★ Luxury" }
+      ],
+      map: { x: 204, y: 158 },
+      labelSide: "right",
+      dy: 4
+    },
+    {
+      id: "jaffna",
+      name: "Jaffna",
+      shortName: "Jaffna",
+      tag: "Northern Tamil Culture",
+      defaultNights: 2,
+      image: "./assets/images/jaffna.jpg",
+      lat: 9.6615,
+      lng: 80.0255,
+      googleQuery: "Nallur Kandaswamy Kovil, Jaffna, Sri Lanka",
+      hotels: [
+        { name: "The Valampuri Hotel", tier: "3★ Boutique" },
+        { name: "North Gate by Jetwing", tier: "4★ Premium" },
+        { name: "Jetwing Jaffna", tier: "4★ Premium" },
+        { name: "Fox Jaffna by Fox Resorts", tier: "4★ Premium" },
+        { name: "The Thinnai All-Suite Boutique", tier: "5★ Luxury" },
+        { name: "Jetwing Mahesa Bhawan", tier: "5★ Luxury" }
+      ],
+      map: { x: 82, y: 48 },
+      labelSide: "right",
+      dy: 4
     }
   ],
 
@@ -928,6 +1017,102 @@ window.GOLANKA_DATA = {
           morning: "Explore the National Museum of Colombo and Geoffrey Bawa's iconic Number 11 residence.",
           afternoon: "Shop for last-minute single-estate teas, spices, and artisanal souvenirs at Barefoot or Laksala.",
           evening: "Dine overlooking the illuminated Lotus Tower and Colombo harbour."
+        }
+      ]
+    },
+    "arugam-bay": {
+      subtitle: "East Coast Surf Capital & Lagoon Safaris",
+      tip: "May to September brings world-class right-hand point breaks at Main Point and calm morning boat safaris across Pottuvil Lagoon.",
+      days: [
+        {
+          title: "Arrival on the Wild East Coast & Surf Point Sunset",
+          morning: "Journey eastward across scenic rural reservoirs and emerald paddy plains toward laid-back Arugam Bay.",
+          afternoon: "Enjoy an Arugam Bay coastal tour — explore Main Point, Baby Point, and the palm-lined Pottuvil headland, with an optional beginner surf lesson or hammock relaxation.",
+          evening: "Savour freshly grilled east-coast seafood right on the sand under warm beach lanterns."
+        },
+        {
+          title: "Pottuvil Mangrove Lagoon & Kumana Wildlife",
+          morning: "Glide through tranquil Pottuvil Lagoon at dawn by wooden canoe to spot wild elephants, crocodiles, and kingfishers.",
+          afternoon: "Choose an afternoon 4x4 safari in Kumana National Park or sunset yoga overlooking the rolling Indian Ocean surf.",
+          evening: "Dine along vibrant Arugam Bay's bohemian beach cafés."
+        },
+        {
+          title: "Whiskey Point Sunrise & Kudumbigala Rock",
+          morning: "Catch golden sunrise swells at Whiskey Point or climb ancient Kudumbigala Monastery rock for panoramic east-coast views.",
+          afternoon: "Unhurried beach leisure and coastal photography.",
+          evening: "Final sunset dinner beside the surf."
+        }
+      ]
+    },
+    anuradhapura: {
+      subtitle: "UNESCO Sacred Capital · Ancient Stupas & Monasteries",
+      tip: "Wear modest white or light clothing covering shoulders and knees when entering Sri Maha Bodhi and Ruwanwelisaya, and carry socks for warm stone courtyards.",
+      days: [
+        {
+          title: "Sacred City Tour · Ruwanwelisaya & Jaya Sri Maha Bodhi",
+          morning: "Arrive in Sri Lanka's 4th-century BC first royal capital, cradled by vast man-made lakes and ancient monastic gardens.",
+          afternoon: "Take a guided Anuradhapura city & UNESCO heritage tour — pay homage beneath the sacred Jaya Sri Maha Bodhi tree, marvel at the gleaming white Ruwanwelisaya Stupa, Jetavanaramaya, and the Twin Baths (Kuttam Pokuna).",
+          evening: "Witness serene evening oil-lamp offerings by saffron-robed monks at sunset."
+        },
+        {
+          title: "Mihintale Sacred Peak & Wilpattu Leopard Wilderness",
+          morning: "Climb the stone stairway of Mihintale, the cradle of Buddhism in Sri Lanka, for sweeping northern plain views.",
+          afternoon: "Optional afternoon 4x4 jeep safari into Wilpattu National Park — famed for quiet forest lakes, leopards, and sloth bears — or cycle past Abhayagiri Monastery.",
+          evening: "Unwind in tranquil resort gardens overlooking lotus-covered tanks."
+        },
+        {
+          title: "Ritigala Forest Monastery & Lake Sunset",
+          morning: "Explore the mysterious jungle-draped stone pathways of Ritigala Strict Natural Reserve.",
+          afternoon: "Relax beside Tissa Wewa reservoir before a peaceful evening dinner.",
+          evening: "Prepare for your onward island journey."
+        }
+      ]
+    },
+    trincomalee: {
+      subtitle: "Turquoise East Bays, Pigeon Island & Koneswaram",
+      tip: "May through October is peak sunshine on the northeast coast — ideal for snorkelling with reef sharks at Pigeon Island and spotting Blue Whales offshore.",
+      days: [
+        {
+          title: "Koneswaram Cliff Temple & Trincomalee Bay Tour",
+          morning: "Drive northeast through quiet forest reserves to Trincomalee's dramatic deep-water natural harbour.",
+          afternoon: "Enjoy a Trincomalee city & coastal tour — visit historic Fort Frederick where spotted deer roam freely, ascend Swami Rock to colourful Koneswaram Kovil perched above the ocean, and dip into warm Nilaveli or Uppuveli waves.",
+          evening: "Relax with a seaside dinner on powdery white east-coast sand."
+        },
+        {
+          title: "Pigeon Island Coral Snorkelling & Dolphin Cruise",
+          morning: "Take a morning boat across calm turquoise waters to Pigeon Island Marine National Park to snorkel over vibrant coral reefs alongside sea turtles and gentle reef sharks.",
+          afternoon: "Soak in the therapeutic Kanniya Hot Water Springs or unwind beneath shady coconut palms at Nilaveli Beach.",
+          evening: "Enjoy freshly caught grilled barracuda and tropical mango desserts by the shore."
+        },
+        {
+          title: "Morning Whale Watching & Marble Beach",
+          morning: "Seasonal dawn boat trip in search of Blue Whales and spinner dolphins off Trincomalee canyon.",
+          afternoon: "Swim in the crystal-clear cove at Marble Beach.",
+          evening: "Final tranquil evening on Sri Lanka's northeast coast."
+        }
+      ]
+    },
+    jaffna: {
+      subtitle: "Northern Peninsula · Tamil Heritage, Forts & Island Causeways",
+      tip: "Don't miss authentic Jaffna crab curry, palmyra palm treats, and Nallur Kandaswamy Kovil's golden morning puja.",
+      days: [
+        {
+          title: "Nallur Kovil, Jaffna Fort & Northern City Tour",
+          morning: "Journey across the scenic Elephant Pass causeway onto the unique palmyra-lined Jaffna Peninsula.",
+          afternoon: "Embark on a guided Jaffna city tour — admire the gleaming golden gopuram of Nallur Kandaswamy Kovil, explore the 17th-century star-shaped Dutch Jaffna Fort, visit the iconic Jaffna Public Library, and taste famous Rio Ice Cream.",
+          evening: "Savour authentic northern Tamil cuisine including spiced Jaffna lagoon crab curry and crispy dosai."
+        },
+        {
+          title: "Nainativu Island, Keerimalai Springs & Casuarina Beach",
+          morning: "Cross tranquil northern waters by ferry to sacred Nagadeepa Purana Viharaya & Nagapooshani Amman Kovil on Nainativu Island.",
+          afternoon: "Visit the historic Keerimalai natural freshwater springs beside the sea, Point Pedro's northernmost lighthouse, and swim in the shallow warm waters of Casuarina Beach on Karainagar Island.",
+          evening: "Enjoy a serene evening beneath swaying palmyra palms."
+        },
+        {
+          title: "Delft Island Wild Ponies & Kadurugoda Stupas",
+          morning: "Optional boat excursion to remote Delft Island to see coral-stone walls, baobab trees, and wild ponies.",
+          afternoon: "Visit the intriguing miniature stupas of Kadurugoda and shop for handwoven palmyra crafts.",
+          evening: "Farewell northern dinner before heading south."
         }
       ]
     }
