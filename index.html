@@ -1052,9 +1052,9 @@
 
     const buildAiItineraryData = ({ stops, placeMap, fullPathNodes, legStats, includeAirport, tier, adults, children, checkInDate }) => {
       const totalNights = stops.reduce((sum, s) => sum + s.nights, 0);
-      const totalDays = totalNights > 0 ? totalNights + 1 : 0;
+      const totalDays = stops.length > 0 ? totalNights + 1 : 0;
       const checkInIso = checkInDate && parseIsoDateUtc(checkInDate) !== null ? checkInDate : getDefaultCheckInIso();
-      const checkOutIso = addDaysIso(checkInIso, Math.max(1, totalNights));
+      const checkOutIso = addDaysIso(checkInIso, totalNights);
       const cityNames = stops.map((s) => placeMap[s.id].shortName);
 
       // Adaptive travel-style persona paragraph
@@ -1084,10 +1084,46 @@
       stops.forEach((stop, stopIdx) => {
         const info = placeMap[stop.id];
         const tpl = DATA.cityItineraries[stop.id] || { subtitle: info.tag, tip: "", days: [] };
-        const leg = includeAirport ? legStats.legs[stopIdx] : stopIdx > 0 ? legStats.legs[stopIdx - 1] : null;
+        const leg = legStats.legs[stopIdx] || null;
         const hotelLabel = stop.hotel
           ? `${stop.hotel} (Selected)`
           : `GoLanka Curated ${tier} Stay`;
+
+        if (stop.nights === 0) {
+          const tplDay = tpl.days[0] || {
+            title: `${info.shortName} Day Excursion`,
+            morning: `Depart after breakfast for a scenic day excursion to ${info.shortName}.`,
+            afternoon: `Enjoy a guided ${info.shortName} city tour before returning comfortably in the evening.`,
+            evening: `Return to your base hotel for a relaxed evening.`
+          };
+          const visitDateIso = addDaysIso(checkInIso, Math.max(0, dayCounter - 1));
+          const excursionBadge = leg?.baseCity
+            ? `From ${leg.baseCity} & back · ~${leg.km} km (${leg.hrs} hrs) · Day visit`
+            : `Day Visit · ~${leg?.km || 30} km · No hotel stay`;
+
+          days.push({
+            dayNumber: totalNights === 0 ? 1 : dayCounter,
+            isDayVisit: true,
+            dayBadge: totalNights === 0 ? `Day 1 · ${formatShortDate(visitDateIso)} (Day Tour)` : `Same-Day Excursion · ${formatShortDate(visitDateIso)}`,
+            dateIso: visitDateIso,
+            dateLabel: formatShortDate(visitDateIso),
+            city: info.shortName,
+            cityTag: `${tpl.subtitle || info.tag} · Day Visit Only`,
+            image: info.image,
+            title: leg?.baseCity ? `${info.shortName} Day Trip (From ${leg.baseCity})` : `${info.shortName} Day Visit`,
+            transferBadge: excursionBadge,
+            morning: tplDay.morning,
+            afternoon: tplDay.afternoon,
+            evening: leg?.baseCity
+              ? `Late afternoon scenic drive returning to ${leg.baseCity} — no overnight hotel stay in ${info.shortName} (calculated for transport km only).`
+              : `Return comfortably in the evening — calculated for transport km only (no overnight hotel stay).`,
+            hotel: leg?.baseCity
+              ? `Day Visit Only — Return to ${leg.baseCity} (No hotel stay · km only)`
+              : "Day Visit Only (No hotel stay · km only)",
+            tip: tpl.tip || ""
+          });
+          return;
+        }
 
         for (let n = 0; n < stop.nights; n++) {
           const tplDay = tpl.days[Math.min(n, Math.max(0, tpl.days.length - 1))] || {
@@ -1112,13 +1148,15 @@
 
           const currentDayDate = addDaysIso(checkInIso, dayCounter - 1);
           const transferBadge = n === 0
-            ? leg
+            ? leg && leg.from
               ? `From ${leg.from} · ~${leg.km} km (${leg.hrs} hrs) · with city tour`
               : `Starting City · with city tour`
             : `Full Day in ${info.shortName} · with city tour`;
 
           days.push({
             dayNumber: dayCounter++,
+            isDayVisit: false,
+            dayBadge: `Day ${dayCounter - 1} · ${formatShortDate(currentDayDate)}`,
             dateIso: currentDayDate,
             dateLabel: formatShortDate(currentDayDate),
             city: info.shortName,
@@ -1135,20 +1173,19 @@
         }
       });
 
-      if (includeAirport && stops.length > 0) {
-        const lastCity = placeMap[stops[stops.length - 1].id];
-        const returnLeg = legStats.legs[legStats.legs.length - 1];
+      if (includeAirport && stops.length > 0 && legStats.returnLeg) {
+        const returnLeg = legStats.returnLeg;
         days.push({
           dayNumber: dayCounter,
+          isDayVisit: false,
+          dayBadge: `Day ${dayCounter} · ${formatShortDate(checkOutIso)}`,
           dateIso: checkOutIso,
           dateLabel: formatShortDate(checkOutIso),
           city: "Katunayake (CMB)",
           cityTag: "Safe Departure Transfer",
           image: "./assets/images/hero.jpg",
-          title: `Farewell ${lastCity.shortName} → Katunayake Airport`,
-          transferBadge: returnLeg
-            ? `Airport Transfer from ${returnLeg.from} · ~${returnLeg.km} km (${returnLeg.hrs} hrs)`
-            : "Private Airport Drop-Off",
+          title: `Farewell ${returnLeg.from} → Katunayake Airport`,
+          transferBadge: `Airport Transfer from ${returnLeg.from} · ~${returnLeg.km} km (${returnLeg.hrs} hrs)`,
           morning: `Savour a unhurried final Sri Lankan breakfast at your hotel with time for last-minute Ceylon tea or spice shopping.`,
           afternoon: `Private air-conditioned chauffeur transfer to Bandaranaike International Airport in comfortable time for your departure flight.`,
           evening: `Bohoma sthuthi — thank you for exploring the Pearl of the Indian Ocean with GoLanka Travels!`,
@@ -1468,7 +1505,12 @@
       const buildLeadPayload = (profile, source) => {
         let dayCursor = 0;
         const hotelsDetail = stops
-          .map((s) => {
+          .map((s, idx) => {
+            const leg = legStats.legs[idx];
+            if (s.nights === 0) {
+              const visitDate = addDaysIso(dossier.checkInIso, dayCursor);
+              return `${placeMap[s.id]?.shortName || s.id} (${formatShortDate(visitDate)}): Day Visit Only${leg?.baseCity ? ` · Return to ${leg.baseCity}` : ""} (No hotel stay · km only)`;
+            }
             const sIn = addDaysIso(dossier.checkInIso, dayCursor);
             const sOut = addDaysIso(sIn, s.nights);
             dayCursor += s.nights;
@@ -1841,7 +1883,7 @@
       );
 
       const routeLine = fullPathNodes
-        .map((n) => (n.nights > 0 ? `${n.shortName} (${n.nights}n)` : n.shortName))
+        .map((n) => (n.role ? n.shortName : n.nights === 0 ? `${n.shortName} (Day visit)` : `${n.shortName} (${n.nights}n)`))
         .join(" → ");
 
       return (
@@ -2058,6 +2100,29 @@
                       let nightOffset = 0;
                       return stops.map((s, idx) => {
                         const info = placeMap[s.id];
+                        const leg = legStats.legs[idx];
+                        if (s.nights === 0) {
+                          const visitDate = addDaysIso(dossier.checkInIso, nightOffset);
+                          return (
+                            <div
+                              key={`stay-${s.id}`}
+                              className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-ocean/5 border border-ocean/20"
+                            >
+                              <div className="min-w-0">
+                                <span className="font-display font-bold text-ink">
+                                  {idx + 1}. {info.shortName}
+                                </span>
+                                <span className="text-ocean font-semibold"> · Day visit (0 nts · km only)</span>
+                                <p className="text-[10px] text-ink/60 mt-0.5">
+                                  {formatShortDate(visitDate)} · {leg?.baseCity ? `From ${leg.baseCity} & back` : "Same-day excursion"}
+                                </p>
+                                <p className="text-[10px] text-ink/65 mt-0.5">
+                                  No hotel stay required — calculated for transport km only (~{leg?.km || 30} km).
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        }
                         const hotelObj = info?.hotels?.find((h) => h.name === s.hotel);
                         const stopIn = addDaysIso(dossier.checkInIso, nightOffset);
                         const stopOut = addDaysIso(stopIn, s.nights);
@@ -2104,9 +2169,9 @@
                     </p>
                   </div>
 
-                  {dossier.days.map((d) => (
+                  {dossier.days.map((d, dIdx) => (
                     <div
-                      key={`pdf-day-${d.dayNumber}`}
+                      key={`pdf-day-${d.dayNumber}-${d.city}-${dIdx}`}
                       className="pdf-avoid-break rounded-2xl bg-white border border-ink/10 overflow-hidden shadow-sm"
                     >
                       <div className="pdf-day-media w-full h-40 sm:h-[168px] relative overflow-hidden">
@@ -2117,7 +2182,7 @@
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
                         <span className="absolute top-3 left-3 bg-forest text-gold-light font-display font-bold text-xs tracking-wider uppercase px-3 py-1 rounded-full shadow-md border border-gold/30">
-                          Day {d.dayNumber} · {d.dateLabel}
+                          {d.dayBadge || `Day ${d.dayNumber} · ${d.dateLabel}`}
                         </span>
                         <span className="absolute top-3 right-3 bg-white/95 text-ink font-medium text-[11px] px-3 py-1 rounded-full shadow-sm">
                           {d.transferBadge}
@@ -2374,13 +2439,13 @@
       const updateNights = (id, delta) => {
         setStops((prev) =>
           prev.map((s) =>
-            s.id === id ? { ...s, nights: Math.max(1, Math.min(14, s.nights + delta)) } : s
+            s.id === id ? { ...s, nights: Math.max(0, Math.min(14, s.nights + delta)) } : s
           )
         );
       };
 
       const updateStopNightsExact = (id, exactNights) => {
-        const clamped = Math.max(1, Math.min(14, exactNights));
+        const clamped = Math.max(0, Math.min(14, exactNights));
         setStops((prev) =>
           prev.map((s) => (s.id === id ? { ...s, nights: clamped } : s))
         );
@@ -2449,38 +2514,131 @@
         ];
       }, [stops, includeAirport, placeMap]);
 
-      // Calculate real GPS road distance & drive time for each leg (includes 30 km local city-tour allowance per city stop)
+      // Build full road-trip path for Google Maps including round-trip return to overnight base after 0-night day visits
+      const mapPathNodes = useMemo(() => {
+        const hub = placeMap["katunayake"];
+        const nodes = [];
+        let base = includeAirport && hub ? hub : null;
+        if (base) nodes.push(base);
+        stops.forEach((s) => {
+          const place = placeMap[s.id];
+          if (!place) return;
+          nodes.push(place);
+          if (s.nights === 0) {
+            if (base && base.id !== place.id) {
+              nodes.push(base);
+            }
+          } else {
+            base = place;
+          }
+        });
+        if (includeAirport && hub && stops.length > 0 && base && base.id !== hub.id) {
+          nodes.push(hub);
+        }
+        return nodes;
+      }, [stops, includeAirport, placeMap]);
+
+      // Calculate GPS road distance & drive time tracking overnight base hotel:
+      // 0-night stops = same-day excursion & return to base hotel (round-trip km + 30 km city tour, 0 hotel nights)
       const legStats = useMemo(() => {
+        const hub = placeMap["katunayake"];
         const legs = [];
         let totalKm = 0;
         let totalHrs = 0;
-        for (let i = 1; i < fullPathNodes.length; i++) {
-          const a = fullPathNodes[i - 1];
-          const b = fullPathNodes[i];
-          const isCityStop = b.id !== "katunayake";
-          const km = calcRoadKm(a, b) + (isCityStop ? 30 : 0);
-          const hrs = Math.max(0.6, Number((calcRoadKm(a, b) / 44).toFixed(1)));
-          totalKm += km;
-          totalHrs += hrs;
-          legs.push({ from: a.shortName, to: b.shortName, km, hrs, hasCityTour: isCityStop });
+        let overnightBase = includeAirport && hub ? hub : null;
+
+        stops.forEach((s) => {
+          const place = placeMap[s.id];
+          if (!place) return;
+          const isDayVisit = s.nights === 0;
+          if (isDayVisit) {
+            if (overnightBase && overnightBase.id !== place.id) {
+              const oneWayKm = calcRoadKm(overnightBase, place);
+              const km = (oneWayKm * 2) + 30;
+              const hrs = Math.max(0.8, Number(((oneWayKm * 2) / 44).toFixed(1)));
+              totalKm += km;
+              totalHrs += hrs;
+              legs.push({
+                from: overnightBase.shortName,
+                to: place.shortName,
+                baseCity: overnightBase.shortName,
+                isDayVisit: true,
+                km,
+                hrs,
+                hasCityTour: true
+              });
+            } else {
+              const km = 30;
+              const hrs = 0.8;
+              totalKm += km;
+              totalHrs += hrs;
+              legs.push({
+                from: null,
+                to: place.shortName,
+                baseCity: null,
+                isDayVisit: true,
+                km,
+                hrs,
+                hasCityTour: true
+              });
+            }
+            // overnightBase stays unchanged on a same-day visit
+          } else {
+            if (overnightBase) {
+              const oneWayKm = calcRoadKm(overnightBase, place);
+              const km = oneWayKm + 30;
+              const hrs = Math.max(0.6, Number((oneWayKm / 44).toFixed(1)));
+              totalKm += km;
+              totalHrs += hrs;
+              legs.push({
+                from: overnightBase.shortName,
+                to: place.shortName,
+                baseCity: overnightBase.shortName,
+                isDayVisit: false,
+                km,
+                hrs,
+                hasCityTour: true
+              });
+            } else {
+              const km = 30;
+              totalKm += km;
+              legs.push({
+                from: null,
+                to: place.shortName,
+                baseCity: null,
+                isDayVisit: false,
+                km,
+                hrs: 0,
+                hasCityTour: true
+              });
+            }
+            overnightBase = place;
+          }
+        });
+
+        let returnLeg = null;
+        if (includeAirport && hub && stops.length > 0 && overnightBase && overnightBase.id !== hub.id) {
+          const retKm = calcRoadKm(overnightBase, hub);
+          const retHrs = Math.max(0.6, Number((retKm / 44).toFixed(1)));
+          totalKm += retKm;
+          totalHrs += retHrs;
+          returnLeg = { from: overnightBase.shortName, to: hub.shortName, km: retKm, hrs: retHrs };
         }
-        if (!includeAirport && stops.length > 0) {
-          totalKm += 30;
-        }
-        return { legs, totalKm, totalHrs: Number(totalHrs.toFixed(1)) };
-      }, [fullPathNodes, includeAirport, stops.length]);
+
+        return { legs, returnLeg, totalKm, totalHrs: Number(totalHrs.toFixed(1)) };
+      }, [stops, includeAirport, placeMap]);
 
       const focusPlannerPlace = useMemo(() => {
         return placeMap[focusPlaceId] || placeMap["katunayake"];
       }, [focusPlaceId, placeMap]);
 
       const totalNights = stops.reduce((sum, s) => sum + s.nights, 0);
-      const totalDays = totalNights > 0 ? totalNights + 1 : 0;
+      const totalDays = stops.length > 0 ? totalNights + 1 : 0;
       const todayIso = useMemo(() => toIsoDate(new Date()), []);
       const safeCheckIn = checkInDate && parseIsoDateUtc(checkInDate) !== null && checkInDate >= todayIso
         ? checkInDate
         : getDefaultCheckInIso();
-      const tripCheckOut = addDaysIso(safeCheckIn, Math.max(1, totalNights));
+      const tripCheckOut = addDaysIso(safeCheckIn, totalNights);
 
       const stopDateRanges = useMemo(() => {
         let cursor = 0;
@@ -2495,26 +2653,30 @@
       const handleTripCheckOutChange = (newOutIso) => {
         if (!newOutIso) return;
         const desiredTotal = diffDaysIso(safeCheckIn, newOutIso);
-        if (desiredTotal < 1) return;
-        if (stops.length === 0) return;
-        const minTotal = stops.length;
+        if (desiredTotal < 0 || stops.length === 0) return;
+        const overnightIndices = stops
+          .map((s, i) => (s.nights > 0 ? i : -1))
+          .filter((i) => i !== -1);
+        const targetIndices = overnightIndices.length > 0 ? overnightIndices : [stops.length - 1];
+        const minTotal = overnightIndices.length;
         const maxTotal = stops.length * 14;
         let targetTotal = Math.max(minTotal, Math.min(maxTotal, desiredTotal));
         setStops((prev) => {
           const next = prev.map((s) => ({ ...s }));
           let current = next.reduce((acc, item) => acc + item.nights, 0);
-          let idx = next.length - 1;
+          let ptr = targetIndices.length - 1;
           while (current !== targetTotal) {
+            const idx = targetIndices[ptr];
             if (current < targetTotal) {
               if (next[idx].nights < 14) {
                 next[idx].nights += 1;
                 current += 1;
               }
-            } else if (next[idx].nights > 1) {
+            } else if (next[idx].nights > (overnightIndices.length > 0 ? 1 : 0)) {
               next[idx].nights -= 1;
               current -= 1;
             }
-            idx = idx === 0 ? next.length - 1 : idx - 1;
+            ptr = ptr === 0 ? targetIndices.length - 1 : ptr - 1;
           }
           return next;
         });
@@ -2523,11 +2685,16 @@
       const buildPlanSummary = () => {
         if (stops.length === 0) return "";
         const routeText = fullPathNodes
-          .map((n) => (n.nights > 0 ? `${n.shortName} (${n.nights}n)` : n.shortName))
+          .map((n) => (n.role ? n.shortName : n.nights === 0 ? `${n.shortName} (Day visit)` : `${n.shortName} (${n.nights}n)`))
           .join(" → ");
         const hotelLines = stops
           .map((s, idx) => {
             const dates = stopDateRanges[idx];
+            const leg = legStats.legs[idx];
+            if (s.nights === 0) {
+              const visitStr = dates ? formatShortDate(dates.checkIn) : "";
+              return `• ${placeMap[s.id]?.shortName || s.id}${visitStr ? ` [${visitStr}]` : ""}: Day Visit Only${leg?.baseCity ? ` · Return to ${leg.baseCity}` : ""} (No hotel stay · km only)`;
+            }
             const dateStr = dates ? `${formatShortDate(dates.checkIn)} → ${formatShortDate(dates.checkOut)}` : "";
             const rateStr = s.customRateUsd ? ` (~USD ${s.customRateUsd}/nt seen)` : "";
             return `• ${placeMap[s.id]?.shortName || s.id}${dateStr ? ` [${dateStr}]` : ""}: ${s.hotel || `GoLanka ${tier} recommendation`}${rateStr}`;
@@ -2599,7 +2766,7 @@
                   <div className="rounded-xl bg-forest-2/90 border border-white/10 py-2 px-1 min-w-0">
                     <p className="text-[9.5px] uppercase tracking-wider text-white/55">Duration</p>
                     <p className="font-display font-bold text-xs text-gold-light mt-0.5 truncate">
-                      {totalNights > 0 ? `${totalDays}d / ${totalNights}n` : "—"}
+                      {stops.length > 0 ? `${totalDays}d / ${totalNights}n` : "—"}
                     </p>
                   </div>
                   <div className="rounded-xl bg-forest-2/90 border border-white/10 py-2 px-1 min-w-0">
@@ -2661,7 +2828,7 @@
                       subtitle="Tap stop above"
                     />
                     <a
-                      href={buildGoogleMapsDirUrl(fullPathNodes)}
+                      href={buildGoogleMapsDirUrl(mapPathNodes)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full py-2 px-3 rounded-xl bg-white/10 border border-white/15 text-[11.5px] font-semibold flex items-center justify-center"
@@ -2714,7 +2881,7 @@
 
                 {/* Open Full Multi-Stop Route in Google Maps */}
                 <a
-                  href={buildGoogleMapsDirUrl(fullPathNodes)}
+                  href={buildGoogleMapsDirUrl(mapPathNodes)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-3 w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-gold hover:text-ink border border-white/15 text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
@@ -2737,7 +2904,7 @@
                   <div className="rounded-2xl bg-forest-2/90 border border-white/10 py-2.5 px-2">
                     <p className="text-[10px] uppercase tracking-wider text-white/55">Duration</p>
                     <p className="font-display font-bold text-sm text-gold-light mt-0.5">
-                      {totalNights > 0 ? `${totalDays}d / ${totalNights}n` : "—"}
+                      {stops.length > 0 ? `${totalDays}d / ${totalNights}n` : "—"}
                     </p>
                   </div>
                   <div className="rounded-2xl bg-forest-2/90 border border-white/10 py-2.5 px-2">
@@ -2851,9 +3018,10 @@
                       <select
                         aria-label="Nights for manual city"
                         value={manualCityNights}
-                        onChange={(e) => setManualCityNights(Number(e.target.value) || 2)}
+                        onChange={(e) => setManualCityNights(Number(e.target.value))}
                         className="bg-white border border-ink/15 rounded-full px-3 py-2.5 text-xs font-semibold text-ink focus:outline-none focus:border-ocean cursor-pointer shadow-sm"
                       >
+                        <option value={0}>Day visit (0 nts)</option>
                         {[1, 2, 3, 4, 5].map((n) => (
                           <option key={n} value={n}>
                             {n} {n === 1 ? "Night" : "Nights"}
@@ -2900,7 +3068,7 @@
                       Trip Check-out Date
                       <input
                         type="date"
-                        min={addDaysIso(safeCheckIn, Math.max(1, stops.length || 1))}
+                        min={safeCheckIn}
                         max={addDaysIso(safeCheckIn, Math.max(14, (stops.length || 1) * 14))}
                         value={tripCheckOut}
                         disabled={stops.length === 0}
@@ -2931,7 +3099,8 @@
                     <div className="space-y-3">
                       {stops.map((s, idx) => {
                         const info = placeMap[s.id];
-                        const leg = includeAirport ? legStats.legs[idx] : idx > 0 ? legStats.legs[idx - 1] : null;
+                        const leg = legStats.legs[idx] || null;
+                        const isDayVisit = s.nights === 0;
                         const stopDates = stopDateRanges[idx] || { checkIn: safeCheckIn, checkOut: addDaysIso(safeCheckIn, s.nights) };
                         const trimmedHotel = (s.hotel || "").trim();
                         const bookingQuery = trimmedHotel
@@ -2950,7 +3119,9 @@
                         return (
                           <div
                             key={s.id}
-                            className="bg-white rounded-2xl p-3 sm:p-3.5 border border-ink/10 shadow-sm space-y-2.5 min-w-0 overflow-hidden"
+                            className={`bg-white rounded-2xl p-3 sm:p-3.5 border shadow-sm space-y-2.5 min-w-0 overflow-hidden ${
+                              isDayVisit ? "border-ocean/35" : "border-ink/10"
+                            }`}
                           >
                             <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 min-w-0">
                               <button
@@ -2959,7 +3130,9 @@
                                 className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left group"
                                 title="Show on Google Maps"
                               >
-                                <span className="w-8 h-8 rounded-full bg-forest text-gold-light font-display font-bold text-xs flex items-center justify-center shrink-0">
+                                <span className={`w-8 h-8 rounded-full font-display font-bold text-xs flex items-center justify-center shrink-0 ${
+                                  isDayVisit ? "bg-ocean text-white" : "bg-forest text-gold-light"
+                                }`}>
                                   {idx + 1}
                                 </span>
                                 <img
@@ -2972,7 +3145,16 @@
                                     {info.shortName}
                                     <span className="text-xs font-normal text-ink/50"> · {info.tag}</span>
                                   </p>
-                                  {leg ? (
+                                  {isDayVisit ? (
+                                    <p className="text-[11px] text-ocean flex items-start gap-1 mt-0.5 leading-snug font-medium">
+                                      {I.car("w-3 h-3 shrink-0 mt-0.5")}
+                                      <span>
+                                        {leg?.baseCity
+                                          ? `From ${leg.baseCity} & back: ~${leg.km} km (${leg.hrs} hrs) · Day visit (km only)`
+                                          : `Day visit only (~${leg?.km || 30} km with city tour · km only)`}
+                                      </span>
+                                    </p>
+                                  ) : leg && leg.from ? (
                                     <p className="text-[11px] text-ocean flex items-start gap-1 mt-0.5 leading-snug">
                                       {I.car("w-3 h-3 shrink-0 mt-0.5")}
                                       <span>From {leg.from}: ~{leg.km} km ({leg.hrs} hrs) · with city tour</span>
@@ -2986,7 +3168,7 @@
                               </button>
 
                               <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-ink/5 sm:ml-auto">
-                                {/* Nights Stepper */}
+                                {/* Nights Stepper (0 = Day Visit Only, km-only) */}
                                 <div className="flex items-center bg-sand rounded-full border border-ink/10 px-1.5 py-1 text-xs font-semibold">
                                   <button
                                     type="button"
@@ -2996,8 +3178,8 @@
                                   >
                                     −
                                   </button>
-                                  <span className="px-2 min-w-[46px] text-center">
-                                    {s.nights} {s.nights === 1 ? "nt" : "nts"}
+                                  <span className={`px-2 min-w-[60px] text-center ${isDayVisit ? "text-ocean font-bold text-[11px]" : ""}`}>
+                                    {isDayVisit ? "Day visit" : `${s.nights} ${s.nights === 1 ? "nt" : "nts"}`}
                                   </span>
                                   <button
                                     type="button"
@@ -3043,170 +3225,206 @@
                               </div>
                             </div>
 
-                            {/* Per-Stop Check-in & Check-out Dates Row */}
-                            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-sand/45 border border-ink/10 text-[11px]">
-                              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-ink/55 font-semibold">Check-in:</span>
-                                  {idx === 0 ? (
-                                    <input
-                                      type="date"
-                                      aria-label={`${info.shortName} check-in date`}
-                                      min={todayIso}
-                                      value={stopDates.checkIn}
-                                      onChange={(e) => {
-                                        if (e.target.value) setCheckInDate(e.target.value);
-                                      }}
-                                      className="bg-white border border-ink/15 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-ink focus:outline-none focus:border-ocean"
-                                    />
-                                  ) : (
-                                    <span className="font-semibold text-ink bg-white/80 border border-ink/10 rounded-lg px-2 py-0.5">
-                                      {formatShortDate(stopDates.checkIn)}
+                            {/* Per-Stop Dates + Hotel / Day Visit Section */}
+                            {isDayVisit ? (
+                              <div className="rounded-xl bg-ocean/5 border border-ocean/20 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                                <div className="min-w-0">
+                                  <span className="font-bold text-ocean uppercase tracking-wider text-[10px]">
+                                    Same-Day Visit · No Hotel Stay
+                                  </span>
+                                  <p className="text-ink/75 mt-0.5 leading-snug">
+                                    {formatShortDate(stopDates.checkIn)} ·{" "}
+                                    {leg?.baseCity
+                                      ? `Travel from ${leg.baseCity} and return same day — calculated for transport km only.`
+                                      : "No overnight stay — calculated for transport km only."}
+                                  </p>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => updateStopNightsExact(s.id, 1)}
+                                  className="px-2.5 py-1 rounded-full bg-white border border-ocean/30 text-[10.5px] font-semibold text-ocean hover:bg-ocean hover:text-white transition-colors shrink-0"
+                                >
+                                  + Stay Overnight (1 nt)
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                {/* Per-Stop Check-in & Check-out Dates Row */}
+                                <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-2 rounded-xl bg-sand/45 border border-ink/10 text-[11px]">
+                                  <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-ink/55 font-semibold">Check-in:</span>
+                                      {idx === 0 ? (
+                                        <input
+                                          type="date"
+                                          aria-label={`${info.shortName} check-in date`}
+                                          min={todayIso}
+                                          value={stopDates.checkIn}
+                                          onChange={(e) => {
+                                            if (e.target.value) setCheckInDate(e.target.value);
+                                          }}
+                                          className="bg-white border border-ink/15 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-ink focus:outline-none focus:border-ocean"
+                                        />
+                                      ) : (
+                                        <span className="font-semibold text-ink bg-white/80 border border-ink/10 rounded-lg px-2 py-0.5">
+                                          {formatShortDate(stopDates.checkIn)}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-ink/55 font-semibold">Check-out:</span>
+                                      <input
+                                        type="date"
+                                        aria-label={`${info.shortName} check-out date`}
+                                        min={addDaysIso(stopDates.checkIn, 1)}
+                                        max={addDaysIso(stopDates.checkIn, 14)}
+                                        value={stopDates.checkOut}
+                                        onChange={(e) => {
+                                          if (!e.target.value) return;
+                                          const n = diffDaysIso(stopDates.checkIn, e.target.value);
+                                          if (n >= 1) updateStopNightsExact(s.id, n);
+                                        }}
+                                        className="bg-white border border-ink/15 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-ink focus:outline-none focus:border-ocean"
+                                      />
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-[10.5px] text-ocean font-semibold">
+                                      {s.nights} {s.nights === 1 ? "night" : "nights"} stay
                                     </span>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  <span className="text-ink/55 font-semibold">Check-out:</span>
-                                  <input
-                                    type="date"
-                                    aria-label={`${info.shortName} check-out date`}
-                                    min={addDaysIso(stopDates.checkIn, 1)}
-                                    max={addDaysIso(stopDates.checkIn, 14)}
-                                    value={stopDates.checkOut}
-                                    onChange={(e) => {
-                                      if (!e.target.value) return;
-                                      const n = diffDaysIso(stopDates.checkIn, e.target.value);
-                                      if (n >= 1) updateStopNightsExact(s.id, n);
-                                    }}
-                                    className="bg-white border border-ink/15 rounded-lg px-2 py-0.5 text-[11px] font-semibold text-ink focus:outline-none focus:border-ocean"
-                                  />
-                                </div>
-                              </div>
-                              <span className="text-[10.5px] text-ocean font-semibold">
-                                {s.nights} {s.nights === 1 ? "night" : "nights"} stay
-                              </span>
-                            </div>
-
-                            {/* Hotel Picker (Catalog + Any Other Custom Hotel) + Date-Synced Booking.com & Agoda Links */}
-                            <div className="rounded-xl bg-sand/60 p-2.5 sm:bg-transparent sm:p-0 sm:pt-2 sm:rounded-none sm:border-t sm:border-ink/10 space-y-2 text-xs min-w-0">
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
-                                {!isCustomInputMode ? (
-                                  <div className="flex items-center gap-2 flex-1 min-w-0 w-full">
-                                    <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
-                                    <select
-                                      aria-label={`Select hotel in ${info.shortName}`}
-                                      value={s.hotel}
-                                      onChange={(e) => updateHotel(s.id, e.target.value)}
-                                      className="w-full min-w-0 max-w-full sm:max-w-sm bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-2 sm:py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-ocean cursor-pointer truncate"
+                                    <button
+                                      type="button"
+                                      onClick={() => updateStopNightsExact(s.id, 0)}
+                                      className="text-[10.5px] font-semibold text-ink/55 hover:text-ocean underline"
+                                      title="Switch to a same-day visit with no hotel stay (km only)"
                                     >
-                                      <option value="">Let GoLanka suggest best hotel</option>
-                                      {info.hotels.map((h) => (
-                                        <option key={h.name} value={h.name}>
-                                          {h.name} ({h.tier} · From ~USD {h.bbUsd}/nt BB)
-                                        </option>
-                                      ))}
-                                      <option value="__custom__">＋ Add any other hotel (custom)...</option>
-                                    </select>
+                                      Visit only (0 nts)
+                                    </button>
                                   </div>
-                                ) : (
-                                  <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 flex-1 min-w-0 w-full">
-                                    <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
-                                    <input
-                                      type="text"
-                                      aria-label={`Custom hotel name in ${info.shortName}`}
-                                      value={s.hotel}
-                                      onChange={(e) => updateCustomHotelName(s.id, e.target.value)}
-                                      placeholder={`Type any hotel in ${info.shortName}...`}
-                                      className="flex-1 min-w-[140px] bg-white sm:bg-sand/70 border border-ocean/40 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink placeholder:text-ink/45 focus:outline-none focus:border-ocean"
-                                    />
-                                    <input
-                                      type="text"
-                                      inputMode="numeric"
-                                      aria-label={`Optional live BB rate USD for ${info.shortName}`}
-                                      value={s.customRateUsd || ""}
-                                      onChange={(e) => updateCustomRateUsd(s.id, e.target.value)}
-                                      placeholder="USD/nt"
-                                      title="Optional: enter live rate seen on Agoda/Booking"
-                                      className="w-20 bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2 py-1.5 text-xs font-semibold text-ink placeholder:text-ink/40 focus:outline-none focus:border-ocean text-center"
-                                    />
-                                    {hasCatalogHotels && (
-                                      <button
-                                        type="button"
-                                        onClick={() => updateHotel(s.id, "")}
-                                        className="px-2 py-1.5 rounded-lg border border-ink/15 text-[11px] font-semibold text-ink/70 hover:bg-sand shrink-0"
-                                        title="Back to hotel list"
-                                      >
-                                        List
-                                      </button>
-                                    )}
-                                  </div>
-                                )}
-
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <a
-                                    href={bookingUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    title={`Check live rate for ${stopDates.checkIn} → ${stopDates.checkOut} on Booking.com`}
-                                    className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-[#003580]/10 text-[11px] font-semibold text-[#003580] hover:underline whitespace-nowrap"
-                                  >
-                                    Booking.com ↗
-                                  </a>
-                                  <a
-                                    href={agodaUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    title={`Check live rate for ${stopDates.checkIn} → ${stopDates.checkOut} on Agoda`}
-                                    className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-[#c53030]/10 text-[11px] font-semibold text-[#9b2c2c] hover:underline whitespace-nowrap"
-                                  >
-                                    Agoda ↗
-                                  </a>
                                 </div>
-                              </div>
 
-                              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/60 leading-snug">
-                                <span>
-                                  {displayedRateUsd > 0
-                                    ? `Est. BB Rate: From ~USD ${displayedRateUsd}/night (~USD ${displayedRateUsd * s.nights} for ${s.nights} ${s.nights === 1 ? "nt" : "nts"}) · Live-check dates & confirm after chat.`
-                                    : hasCatalogHotels
-                                      ? "Click Booking.com / Agoda to check live date rates · Final hotel rate confirmed after chat."
-                                      : "Enter any hotel & live date rate · Final hotel rate confirmed after chat."}
-                                </span>
-
-                                {!isCustomInputMode && s.hotel && (
-                                  <div className="flex items-center gap-1.5">
-                                    {isRateEditorOpen ? (
-                                      <>
-                                        <span className="text-[10.5px] font-semibold text-ocean">Seen rate USD:</span>
+                                {/* Hotel Picker (Catalog + Any Other Custom Hotel) + Date-Synced Booking.com & Agoda Links */}
+                                <div className="rounded-xl bg-sand/60 p-2.5 sm:bg-transparent sm:p-0 sm:pt-2 sm:rounded-none sm:border-t sm:border-ink/10 space-y-2 text-xs min-w-0">
+                                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+                                    {!isCustomInputMode ? (
+                                      <div className="flex items-center gap-2 flex-1 min-w-0 w-full">
+                                        <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
+                                        <select
+                                          aria-label={`Select hotel in ${info.shortName}`}
+                                          value={s.hotel}
+                                          onChange={(e) => updateHotel(s.id, e.target.value)}
+                                          className="w-full min-w-0 max-w-full sm:max-w-sm bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2.5 py-2 sm:py-1.5 text-xs font-medium text-ink focus:outline-none focus:border-ocean cursor-pointer truncate"
+                                        >
+                                          <option value="">Let GoLanka suggest best hotel</option>
+                                          {info.hotels.map((h) => (
+                                            <option key={h.name} value={h.name}>
+                                              {h.name} ({h.tier} · From ~USD {h.bbUsd}/nt BB)
+                                            </option>
+                                          ))}
+                                          <option value="__custom__">＋ Add any other hotel (custom)...</option>
+                                        </select>
+                                      </div>
+                                    ) : (
+                                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 flex-1 min-w-0 w-full">
+                                        <span className="text-ink/60 font-semibold shrink-0">Hotel:</span>
+                                        <input
+                                          type="text"
+                                          aria-label={`Custom hotel name in ${info.shortName}`}
+                                          value={s.hotel}
+                                          onChange={(e) => updateCustomHotelName(s.id, e.target.value)}
+                                          placeholder={`Type any hotel in ${info.shortName}...`}
+                                          className="flex-1 min-w-[140px] bg-white sm:bg-sand/70 border border-ocean/40 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink placeholder:text-ink/45 focus:outline-none focus:border-ocean"
+                                        />
                                         <input
                                           type="text"
                                           inputMode="numeric"
+                                          aria-label={`Optional live BB rate USD for ${info.shortName}`}
                                           value={s.customRateUsd || ""}
                                           onChange={(e) => updateCustomRateUsd(s.id, e.target.value)}
-                                          placeholder={selectedHotelObj?.bbUsd ? String(selectedHotelObj.bbUsd) : "85"}
-                                          className="w-16 bg-white border border-ocean/40 rounded-md px-2 py-0.5 text-[11px] font-semibold text-ink text-center focus:outline-none"
+                                          placeholder="USD/nt"
+                                          title="Optional: enter live rate seen on Agoda/Booking"
+                                          className="w-20 bg-white sm:bg-sand/70 border border-ink/15 rounded-lg px-2 py-1.5 text-xs font-semibold text-ink placeholder:text-ink/40 focus:outline-none focus:border-ocean text-center"
                                         />
-                                        <button
-                                          type="button"
-                                          onClick={() => setRateEditOpenId(null)}
-                                          className="text-[10.5px] font-semibold text-ocean hover:underline"
-                                        >
-                                          Done
-                                        </button>
-                                      </>
-                                    ) : (
-                                      <button
-                                        type="button"
-                                        onClick={() => setRateEditOpenId(s.id)}
-                                        className="text-[10.5px] font-semibold text-ocean hover:underline shrink-0"
+                                        {hasCatalogHotels && (
+                                          <button
+                                            type="button"
+                                            onClick={() => updateHotel(s.id, "")}
+                                            className="px-2 py-1.5 rounded-lg border border-ink/15 text-[11px] font-semibold text-ink/70 hover:bg-sand shrink-0"
+                                            title="Back to hotel list"
+                                          >
+                                            List
+                                          </button>
+                                        )}
+                                      </div>
+                                    )}
+
+                                    <div className="flex items-center gap-1.5 shrink-0">
+                                      <a
+                                        href={bookingUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title={`Check live rate for ${stopDates.checkIn} → ${stopDates.checkOut} on Booking.com`}
+                                        className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-[#003580]/10 text-[11px] font-semibold text-[#003580] hover:underline whitespace-nowrap"
                                       >
-                                        Saw lower rate? Update USD
-                                      </button>
+                                        Booking.com ↗
+                                      </a>
+                                      <a
+                                        href={agodaUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title={`Check live rate for ${stopDates.checkIn} → ${stopDates.checkOut} on Agoda`}
+                                        className="inline-flex items-center justify-center px-2.5 py-1.5 rounded-lg bg-[#c53030]/10 text-[11px] font-semibold text-[#9b2c2c] hover:underline whitespace-nowrap"
+                                      >
+                                        Agoda ↗
+                                      </a>
+                                    </div>
+                                  </div>
+
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/60 leading-snug">
+                                    <span>
+                                      {displayedRateUsd > 0
+                                        ? `Est. BB Rate: From ~USD ${displayedRateUsd}/night (~USD ${displayedRateUsd * s.nights} for ${s.nights} ${s.nights === 1 ? "nt" : "nts"}) · Live-check dates & confirm after chat.`
+                                        : hasCatalogHotels
+                                          ? "Click Booking.com / Agoda to check live date rates · Final hotel rate confirmed after chat."
+                                          : "Enter any hotel & live date rate · Final hotel rate confirmed after chat."}
+                                    </span>
+
+                                    {!isCustomInputMode && s.hotel && (
+                                      <div className="flex items-center gap-1.5">
+                                        {isRateEditorOpen ? (
+                                          <>
+                                            <span className="text-[10.5px] font-semibold text-ocean">Seen rate USD:</span>
+                                            <input
+                                              type="text"
+                                              inputMode="numeric"
+                                              value={s.customRateUsd || ""}
+                                              onChange={(e) => updateCustomRateUsd(s.id, e.target.value)}
+                                              placeholder={selectedHotelObj?.bbUsd ? String(selectedHotelObj.bbUsd) : "85"}
+                                              className="w-16 bg-white border border-ocean/40 rounded-md px-2 py-0.5 text-[11px] font-semibold text-ink text-center focus:outline-none"
+                                            />
+                                            <button
+                                              type="button"
+                                              onClick={() => setRateEditOpenId(null)}
+                                              className="text-[10.5px] font-semibold text-ocean hover:underline"
+                                            >
+                                              Done
+                                            </button>
+                                          </>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            onClick={() => setRateEditOpenId(s.id)}
+                                            className="text-[10.5px] font-semibold text-ocean hover:underline shrink-0"
+                                          >
+                                            Saw lower rate? Update USD
+                                          </button>
+                                        )}
+                                      </div>
                                     )}
                                   </div>
-                                )}
-                              </div>
-                            </div>
+                                </div>
+                              </>
+                            )}
                           </div>
                         );
                       })}
@@ -3271,7 +3489,11 @@
                       {fullPathNodes.map((n, i) => (
                         <React.Fragment key={`${n.id}-${i}`}>
                           <span className="px-2.5 py-1 rounded-full bg-white/10 text-white font-medium">
-                            {n.id === "katunayake" ? "✈ Katunayake" : `${n.shortName} (${n.nights}n)`}
+                            {n.role
+                              ? n.shortName
+                              : n.nights === 0
+                                ? `${n.shortName} (Day visit)`
+                                : `${n.shortName} (${n.nights}n)`}
                           </span>
                           {i < fullPathNodes.length - 1 && <span className="text-gold">→</span>}
                         </React.Fragment>
