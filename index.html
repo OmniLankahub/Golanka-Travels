@@ -1074,7 +1074,7 @@
         : cityNames[0] || "Sri Lanka";
 
       const executiveSummary =
-        `${partyLine} Across ${totalDays} days and ${totalNights} nights (~${legStats.totalKm} km including local city tours), your itinerary flows smoothly through ${routePhrase}` +
+        `${partyLine} Across ${totalDays} days and ${totalNights} nights (including private city tours), your itinerary flows smoothly through ${routePhrase}` +
         `${includeAirport ? ", beginning and ending with private VIP airport transfers at Katunayake (CMB)" : ""}. ` +
         `Every stop pairs your preferred ${tier} hospitality with flexible daily timing so you can linger wherever the island inspires you most.`;
 
@@ -1105,8 +1105,8 @@
           };
           const visitDateIso = addDaysIso(checkInIso, Math.max(0, dayCounter - 1));
           const excursionBadge = leg?.baseCity
-            ? `From ${leg.baseCity} & back · ~${leg.km} km (${leg.hrs} hrs) · Day visit`
-            : `Day Visit · ~${leg?.km || 30} km · No hotel stay`;
+            ? `From ${leg.baseCity} & back · ~${leg.hrs} hrs · Day visit`
+            : `Day Visit · No hotel stay`;
 
           days.push({
             dayNumber: totalNights === 0 ? 1 : dayCounter,
@@ -1124,11 +1124,11 @@
             morning: tplDay.morning,
             afternoon: tplDay.afternoon,
             evening: leg?.baseCity
-              ? `Late afternoon scenic drive returning to ${leg.baseCity} — no overnight hotel stay in ${info.shortName} (calculated for transport km only).`
-              : `Return comfortably in the evening — calculated for transport km only (no overnight hotel stay).`,
+              ? `Late afternoon scenic drive returning to ${leg.baseCity} — no overnight hotel stay in ${info.shortName}.`
+              : `Return comfortably in the evening — no overnight hotel stay.`,
             hotel: leg?.baseCity
-              ? `Day Visit Only — Return to ${leg.baseCity} (No hotel stay · km only)`
-              : "Day Visit Only (No hotel stay · km only)",
+              ? `Day Visit Only — Return to ${leg.baseCity} (No hotel stay)`
+              : "Day Visit Only (No hotel stay)",
             tip: tpl.tip || ""
           });
           return;
@@ -1149,7 +1149,6 @@
             const visitList = pendingEnRoute.splice(0);
             const originCity = visitList[0].leg?.from || "";
             const viaNames = visitList.map((v) => v.info.shortName);
-            const combinedKm = visitList.reduce((acc, v) => acc + (v.leg?.km || 0), 0) + (leg?.km || 0);
             const combinedHrs = Number((visitList.reduce((acc, v) => acc + (v.leg?.hrs || 0), 0) + (leg?.hrs || 0)).toFixed(1));
             const leadMorning = visitList
               .map((v) => `${v.info.shortName} visit: ${v.tpl?.days?.[0]?.morning || `Explore the highlights of ${v.info.shortName}.`}`)
@@ -1169,11 +1168,11 @@
               cityTag: `Day Visit + Overnight in ${info.shortName}`,
               image: info.image,
               title: `${originCity ? `${originCity} → ` : ""}${viaNames.map((v) => `${v} (Day Visit)`).join(" → ")} → ${info.shortName}`,
-              transferBadge: `${originCity ? `From ${originCity} via ` : ""}${viaNames.join(", ")} → ${info.shortName} · ~${combinedKm} km (${combinedHrs} hrs) · Combined day`,
+              transferBadge: `${originCity ? `From ${originCity} via ` : ""}${viaNames.join(", ")} → ${info.shortName} · ~${combinedHrs} hrs · Combined day`,
               morning: leadMorning,
               afternoon: `${enrouteAfternoon ? `${enrouteAfternoon} ` : ""}Continue onward to check into ${info.shortName} — ${tplDay.afternoon}`,
               evening: tplDay.evening,
-              hotel: `${hotelLabel} (Day visit in ${viaNames.join(", ")} · km only)`,
+              hotel: `${hotelLabel} (Day visit in ${viaNames.join(", ")})`,
               tip: visitList[0].tpl?.tip || tpl.tip || ""
             });
             continue;
@@ -1194,8 +1193,8 @@
 
           const transferBadge = n === 0
             ? leg && leg.from
-              ? `From ${leg.from} · ~${leg.km} km (${leg.hrs} hrs) · with city tour`
-              : `Starting City · with city tour`
+              ? `From ${leg.from} · ~${leg.hrs} hrs · with city tour`
+              : `Private arrival · with city tour`
             : `Full Day in ${info.shortName} · with city tour`;
 
           days.push({
@@ -1223,7 +1222,6 @@
         const depVisits = pendingEnRoute.splice(0);
         const depViaNames = depVisits.map((v) => v.info.shortName);
         const depOrigin = depVisits.length > 0 ? (depVisits[0].leg?.from || returnLeg.from) : returnLeg.from;
-        const depCombinedKm = depVisits.reduce((acc, v) => acc + (v.leg?.km || 0), 0) + returnLeg.km;
         const depCombinedHrs = Number((depVisits.reduce((acc, v) => acc + (v.leg?.hrs || 0), 0) + returnLeg.hrs).toFixed(1));
 
         days.push({
@@ -1239,8 +1237,8 @@
             ? `Farewell ${depOrigin} → ${depViaNames.map((v) => `${v} (Day Visit)`).join(" → ")} → Katunayake Airport`
             : `Farewell ${returnLeg.from} → Katunayake Airport`,
           transferBadge: depViaNames.length > 0
-            ? `From ${depOrigin} via ${depViaNames.join(", ")} → Katunayake · ~${depCombinedKm} km (${depCombinedHrs} hrs)`
-            : `Airport Transfer from ${returnLeg.from} · ~${returnLeg.km} km (${returnLeg.hrs} hrs)`,
+            ? `From ${depOrigin} via ${depViaNames.join(", ")} → Katunayake · ~${depCombinedHrs} hrs`
+            : `Airport Transfer from ${returnLeg.from} · ~${returnLeg.hrs} hrs`,
           morning: depVisits.length > 0
             ? `Morning sightseeing in ${depViaNames.join(", ")}: ${depVisits.map((v) => v.tpl?.days?.[0]?.morning || `Explore ${v.info.shortName}.`).join(" ")}`
             : `Savour a unhurried final Sri Lankan breakfast at your hotel with time for last-minute Ceylon tea or spice shopping.`,
@@ -1596,7 +1594,7 @@
                   : leg?.baseCity
                     ? `Return to ${leg.baseCity}`
                     : "Same-day visit";
-              return `${placeMap[s.id]?.shortName || s.id} (${formatShortDate(visitDate)}): Day Visit Only · ${dirLabel} (No hotel stay · km only)`;
+              return `${placeMap[s.id]?.shortName || s.id} (${formatShortDate(visitDate)}): Day Visit Only · ${dirLabel} (No hotel stay)`;
             }
             const sIn = addDaysIso(dossier.checkInIso, dayCursor);
             const sOut = addDaysIso(sIn, s.nights);
@@ -2109,9 +2107,9 @@
                       </p>
                     </div>
                     <div className="rounded-xl bg-white/10 p-3">
-                      <p className="text-[10px] uppercase tracking-wider text-white/60">Route Distance</p>
+                      <p className="text-[10px] uppercase tracking-wider text-white/60">Drive Time</p>
                       <p className="font-display font-bold text-sm mt-0.5">
-                        ~{legStats.totalKm} km (with city tours)
+                        ~{legStats.totalHrs} hrs (with city tours)
                       </p>
                     </div>
                     <div className="rounded-xl bg-white/10 p-3">
@@ -2131,7 +2129,7 @@
                             Private Chauffeur &amp; Vehicle — Custom Group Quote ({totalPax} guests)
                           </p>
                           <p className="text-[11px] text-white/75 mt-0.5">
-                            {dossier.totalDays} {dossier.totalDays === 1 ? "day" : "days"} · {totalPax} guests · Approximately {legStats.totalKm} km
+                            {dossier.totalDays} {dossier.totalDays === 1 ? "day" : "days"} · {totalPax} guests · Private tour &amp; city sightseeing
                           </p>
                         </div>
                         <span className="text-xs font-display font-bold text-gold-light shrink-0">
@@ -2153,7 +2151,7 @@
                             Private Chauffeur &amp; Vehicle — {usdPriceLabel}
                           </p>
                           <p className="text-xs text-white/80 mt-0.5 font-medium">
-                            {dossier.totalDays} {dossier.totalDays === 1 ? "day" : "days"} · {safeGuestCount} {safeGuestCount === 1 ? "guest" : "guests"} · Approximately {legStats.totalKm} km
+                            {dossier.totalDays} {dossier.totalDays === 1 ? "day" : "days"} · {safeGuestCount} {safeGuestCount === 1 ? "guest" : "guests"} · Private tour &amp; city sightseeing
                           </p>
                         </div>
                         <div className="sm:text-right shrink-0 rounded-xl bg-black/20 border border-white/10 px-3.5 py-2 space-y-0.5">
@@ -2246,7 +2244,7 @@
                                 <span className="font-display font-bold text-ink">
                                   {idx + 1}. {info.shortName}
                                 </span>
-                                <span className="text-ocean font-semibold"> · Day visit (0 nts · km only)</span>
+                                <span className="text-ocean font-semibold"> · Day visit (no hotel stay)</span>
                                 <p className="text-[10px] text-ink/60 mt-0.5">
                                   {formatShortDate(visitDate)} ·{" "}
                                   {isEnRoute
@@ -2257,8 +2255,8 @@
                                 </p>
                                 <p className="text-[10px] text-ink/65 mt-0.5">
                                   {isEnRoute
-                                    ? `Combined with Day ${nightOffset + 1} (${leg.nextCity}) — no hotel stay in ${info.shortName} (~${leg?.km || 30} km).`
-                                    : `No hotel stay required — calculated for transport km only (~${leg?.km || 30} km).`}
+                                    ? `Combined with Day ${nightOffset + 1} (${leg.nextCity}) — no hotel stay in ${info.shortName}.`
+                                    : "No hotel stay required — day excursion transport included."}
                                 </p>
                               </div>
                             </div>
@@ -2710,127 +2708,106 @@
         return nodes;
       }, [stops, includeAirport, placeMap]);
 
-      // Calculate GPS road distance & drive time:
-      // 0-night stops either run en-route (Mirissa -> Galle -> Bentota) OR round-trip back to base hotel (Kandy -> Nuwara Eliya -> Kandy)
+      // Calculate GPS road distance & drive time silently:
+      // Internally all tours start/return from Colombo (+30 km city tour allowance per city stop), hidden from guest UI.
       const legStats = useMemo(() => {
         const hub = placeMap["katunayake"];
+        const colomboHub = placeMap["colombo"] || { id: "colombo", shortName: "Colombo", lat: 6.9271, lng: 79.8612 };
         const legs = [];
         let totalKm = 0;
         let totalHrs = 0;
-        let overnightBase = includeAirport && hub ? hub : null;
-        let currentCity = overnightBase;
+        let overnightBase = null;
+        let currentCity = null;
 
         stops.forEach((s, idx) => {
           const place = placeMap[s.id];
           if (!place) return;
+          const isFirstStop = idx === 0;
+          const originForDisplay = currentCity || (includeAirport && hub ? hub : null);
+          const originForKm = isFirstStop ? colomboHub : currentCity || colomboHub;
           const isDayVisit = s.nights === 0;
+
           if (isDayVisit) {
             const nextNode = idx < stops.length - 1 ? placeMap[stops[idx + 1].id] : includeAirport ? hub : null;
-            const mode = resolveDayVisitMode(s, currentCity, nextNode, place);
+            const mode = resolveDayVisitMode(s, originForDisplay || colomboHub, nextNode, place);
             const canEnRoute = Boolean(nextNode && nextNode.id !== place.id);
             const effectiveMode = mode === "enroute" && canEnRoute ? "enroute" : "roundtrip";
 
             if (effectiveMode === "enroute") {
-              const oneWayKm = currentCity ? calcRoadKm(currentCity, place) : 0;
-              const km = oneWayKm + 30;
-              const hrs = currentCity ? Math.max(0.6, Number((oneWayKm / 44).toFixed(1))) : 0.8;
-              totalKm += km;
+              const billKm = (originForKm.id === place.id ? 0 : calcRoadKm(originForKm, place)) + 30;
+              const displayKm = originForDisplay && originForDisplay.id !== place.id ? calcRoadKm(originForDisplay, place) : 0;
+              const hrs = displayKm > 0 ? Math.max(0.6, Number((displayKm / 44).toFixed(1))) : 0.8;
+              totalKm += billKm;
               totalHrs += hrs;
               legs.push({
-                from: currentCity ? currentCity.shortName : null,
+                from: originForDisplay && !isFirstStop ? originForDisplay.shortName : includeAirport && isFirstStop ? "Airport" : null,
                 to: place.shortName,
                 nextCity: nextNode.shortName,
                 baseCity: overnightBase ? overnightBase.shortName : null,
                 canToggleMode: canEnRoute && Boolean(overnightBase),
                 mode: "enroute",
                 isDayVisit: true,
-                km,
+                km: billKm,
                 hrs,
                 hasCityTour: true
               });
               currentCity = place;
             } else {
-              const origin = currentCity || overnightBase;
-              if (origin && origin.id !== place.id) {
-                const oneWayKm = calcRoadKm(origin, place);
-                const returnBackKm = overnightBase && overnightBase.id !== origin.id ? calcRoadKm(place, overnightBase) : oneWayKm;
-                const km = oneWayKm + returnBackKm + 30;
-                const hrs = Math.max(0.8, Number(((oneWayKm + returnBackKm) / 44).toFixed(1)));
-                totalKm += km;
-                totalHrs += hrs;
-                legs.push({
-                  from: origin.shortName,
-                  to: place.shortName,
-                  nextCity: nextNode ? nextNode.shortName : null,
-                  baseCity: overnightBase ? overnightBase.shortName : origin.shortName,
-                  canToggleMode: canEnRoute && Boolean(overnightBase),
-                  mode: "roundtrip",
-                  isDayVisit: true,
-                  km,
-                  hrs,
-                  hasCityTour: true
-                });
-                currentCity = overnightBase || origin;
-              } else {
-                const km = 30;
-                const hrs = 0.8;
-                totalKm += km;
-                totalHrs += hrs;
-                legs.push({
-                  from: null,
-                  to: place.shortName,
-                  nextCity: nextNode ? nextNode.shortName : null,
-                  baseCity: null,
-                  canToggleMode: false,
-                  mode: "roundtrip",
-                  isDayVisit: true,
-                  km,
-                  hrs,
-                  hasCityTour: true
-                });
-              }
-            }
-          } else {
-            if (currentCity) {
-              const oneWayKm = calcRoadKm(currentCity, place);
-              const km = oneWayKm + 30;
-              const hrs = Math.max(0.6, Number((oneWayKm / 44).toFixed(1)));
-              totalKm += km;
+              const returnTargetKm = overnightBase || colomboHub;
+              const goKm = originForKm.id === place.id ? 0 : calcRoadKm(originForKm, place);
+              const backKm = returnTargetKm.id === place.id ? 0 : calcRoadKm(place, returnTargetKm);
+              const billKm = goKm + backKm + 30;
+              const displayKm = originForDisplay && originForDisplay.id !== place.id ? calcRoadKm(originForDisplay, place) * 2 : 0;
+              const hrs = displayKm > 0 ? Math.max(0.8, Number((displayKm / 44).toFixed(1))) : 0.8;
+              totalKm += billKm;
               totalHrs += hrs;
               legs.push({
-                from: currentCity.shortName,
+                from: originForDisplay && !isFirstStop ? originForDisplay.shortName : includeAirport && isFirstStop ? "Airport" : null,
                 to: place.shortName,
-                baseCity: overnightBase ? overnightBase.shortName : currentCity.shortName,
-                isDayVisit: false,
-                km,
+                nextCity: nextNode ? nextNode.shortName : null,
+                baseCity: overnightBase ? overnightBase.shortName : originForDisplay ? originForDisplay.shortName : null,
+                canToggleMode: canEnRoute && Boolean(overnightBase),
+                mode: "roundtrip",
+                isDayVisit: true,
+                km: billKm,
                 hrs,
                 hasCityTour: true
               });
-            } else {
-              const km = 30;
-              totalKm += km;
-              legs.push({
-                from: null,
-                to: place.shortName,
-                baseCity: null,
-                isDayVisit: false,
-                km,
-                hrs: 0,
-                hasCityTour: true
-              });
+              currentCity = overnightBase || colomboHub;
             }
+          } else {
+            const driveKmBill = originForKm.id === place.id ? 0 : calcRoadKm(originForKm, place);
+            const km = driveKmBill + 30;
+            const driveKmDisplay = originForDisplay && originForDisplay.id !== place.id ? calcRoadKm(originForDisplay, place) : 0;
+            const hrs = driveKmDisplay > 0 ? Math.max(0.6, Number((driveKmDisplay / 44).toFixed(1))) : 0;
+            totalKm += km;
+            totalHrs += hrs;
+            legs.push({
+              from: !isFirstStop && currentCity ? currentCity.shortName : includeAirport && isFirstStop && hub ? hub.shortName : null,
+              to: place.shortName,
+              baseCity: overnightBase ? overnightBase.shortName : null,
+              isDayVisit: false,
+              km,
+              hrs,
+              hasCityTour: true
+            });
             currentCity = place;
             overnightBase = place;
           }
         });
 
         let returnLeg = null;
-        if (includeAirport && hub && stops.length > 0 && currentCity && currentCity.id !== hub.id) {
-          const retKm = calcRoadKm(currentCity, hub);
-          const retHrs = Math.max(0.6, Number((retKm / 44).toFixed(1)));
-          totalKm += retKm;
-          totalHrs += retHrs;
-          returnLeg = { from: currentCity.shortName, to: hub.shortName, km: retKm, hrs: retHrs };
+        if (stops.length > 0 && currentCity) {
+          // Silently add return km to Colombo base if not ending in Colombo
+          if (currentCity.id !== colomboHub.id) {
+            totalKm += calcRoadKm(currentCity, colomboHub);
+          }
+          if (includeAirport && hub && currentCity.id !== hub.id) {
+            const retDisplayKm = calcRoadKm(currentCity, hub);
+            const retHrs = Math.max(0.6, Number((retDisplayKm / 44).toFixed(1)));
+            totalHrs += retHrs;
+            returnLeg = { from: currentCity.shortName, to: hub.shortName, km: retDisplayKm, hrs: retHrs };
+          }
         }
 
         return { legs, returnLeg, totalKm, totalHrs: Number(totalHrs.toFixed(1)) };
@@ -2907,7 +2884,7 @@
                   : leg?.baseCity
                     ? `Return to ${leg.baseCity}`
                     : "Same-day visit";
-              return `• ${placeMap[s.id]?.shortName || s.id}${visitStr ? ` [${visitStr}]` : ""}: Day Visit Only · ${dirStr} (No hotel stay · km only)`;
+              return `• ${placeMap[s.id]?.shortName || s.id}${visitStr ? ` [${visitStr}]` : ""}: Day Visit Only · ${dirStr} (No hotel stay)`;
             }
             const dateStr = dates ? `${formatShortDate(dates.checkIn)} → ${formatShortDate(dates.checkOut)}` : "";
             const rateStr = s.customRateUsd ? ` (~USD ${s.customRateUsd}/nt seen)` : "";
@@ -2915,7 +2892,7 @@
           })
           .join("\n");
         return (
-          `[Tour ID: ${tourId}] Custom Sri Lanka Trip Plan (${formatShortDate(safeCheckIn)} → ${formatShortDate(tripCheckOut)} · ${totalDays} Days / ${totalNights} Nights, ${adults} Adults${children > 0 ? `, ${children} Children` : ""}, ~${legStats.totalKm} km with city tours)\n` +
+          `[Tour ID: ${tourId}] Custom Sri Lanka Trip Plan (${formatShortDate(safeCheckIn)} → ${formatShortDate(tripCheckOut)} · ${totalDays} Days / ${totalNights} Nights, ${adults} Adults${children > 0 ? `, ${children} Children` : ""}, with city tours)\n` +
           `Route: ${routeText}\n` +
           `Hotel Preference (${tier}):\n${hotelLines}\n` +
           `Please share live availability & final rate.`
@@ -2976,7 +2953,7 @@
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="grid grid-cols-2 gap-2 text-center">
                   <div className="rounded-xl bg-forest-2/90 border border-white/10 py-2 px-1 min-w-0">
                     <p className="text-[9.5px] uppercase tracking-wider text-white/55">Duration</p>
                     <p className="font-display font-bold text-xs text-gold-light mt-0.5 truncate">
@@ -2984,28 +2961,13 @@
                     </p>
                   </div>
                   <div className="rounded-xl bg-forest-2/90 border border-white/10 py-2 px-1 min-w-0">
-                    <p className="text-[9.5px] uppercase tracking-wider text-white/55">Distance</p>
-                    <p className="font-display font-bold text-xs text-white mt-0.5 truncate">
-                      ~{legStats.totalKm} km
-                    </p>
-                  </div>
-                  <div className="rounded-xl bg-forest-2/90 border border-white/10 py-2 px-1 min-w-0">
                     <p className="text-[9.5px] uppercase tracking-wider text-white/55">Drive Time</p>
                     <p className="font-display font-bold text-xs text-white mt-0.5 truncate">
                       ~{legStats.totalHrs} hrs
                     </p>
+                    <p className="text-[9px] text-gold-light/85">with city tours</p>
                   </div>
                 </div>
-
-                <label className="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-[11.5px] cursor-pointer">
-                  <span className="text-white/90 min-w-0">Include Katunayake Airport pickup &amp; drop-off (✈)</span>
-                  <input
-                    type="checkbox"
-                    checked={includeAirport}
-                    onChange={(e) => setIncludeAirport(e.target.checked)}
-                    className="accent-[#e9b949] w-4 h-4 cursor-pointer shrink-0"
-                  />
-                </label>
 
                 <button
                   type="button"
@@ -3103,18 +3065,7 @@
                   <span>Open Full Custom Route in Google Maps ↗</span>
                 </a>
 
-                {/* Airport Toggle + Live Trip Metrics */}
-                <label className="mt-3 flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-xs cursor-pointer hover:bg-white/10 transition-colors">
-                  <span className="text-white/85">Include Katunayake Airport pickup &amp; drop-off (✈)</span>
-                  <input
-                    type="checkbox"
-                    checked={includeAirport}
-                    onChange={(e) => setIncludeAirport(e.target.checked)}
-                    className="accent-[#e9b949] w-4 h-4 cursor-pointer"
-                  />
-                </label>
-
-                <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                <div className="mt-4 grid grid-cols-2 gap-2 text-center">
                   <div className="rounded-2xl bg-forest-2/90 border border-white/10 py-2.5 px-2">
                     <p className="text-[10px] uppercase tracking-wider text-white/55">Duration</p>
                     <p className="font-display font-bold text-sm text-gold-light mt-0.5">
@@ -3122,17 +3073,11 @@
                     </p>
                   </div>
                   <div className="rounded-2xl bg-forest-2/90 border border-white/10 py-2.5 px-2">
-                    <p className="text-[10px] uppercase tracking-wider text-white/55">Distance</p>
-                    <p className="font-display font-bold text-sm text-white mt-0.5">
-                      ~{legStats.totalKm} km
-                    </p>
-                    <p className="text-[9.5px] text-gold-light/85">with city tours</p>
-                  </div>
-                  <div className="rounded-2xl bg-forest-2/90 border border-white/10 py-2.5 px-2">
                     <p className="text-[10px] uppercase tracking-wider text-white/55">Drive Time</p>
                     <p className="font-display font-bold text-sm text-white mt-0.5">
                       ~{legStats.totalHrs} hrs
                     </p>
+                    <p className="text-[9.5px] text-gold-light/85">with city tours</p>
                   </div>
                 </div>
               </div>
@@ -3368,16 +3313,16 @@
                                       {I.car("w-3 h-3 shrink-0 mt-0.5")}
                                       <span>
                                         {leg?.mode === "enroute" && leg?.nextCity
-                                          ? `${leg.from ? `From ${leg.from} → ` : ""}${info.shortName} → ${leg.nextCity}: ~${leg.km} km (${leg.hrs} hrs) · Day visit (km only)`
+                                          ? `${leg.from ? `From ${leg.from} → ` : ""}${info.shortName} → ${leg.nextCity} (~${leg.hrs} hrs drive) · Day visit`
                                           : leg?.baseCity
-                                            ? `From ${leg.baseCity} & back: ~${leg.km} km (${leg.hrs} hrs) · Day visit (km only)`
-                                            : `Day visit only (~${leg?.km || 30} km with city tour · km only)`}
+                                            ? `From ${leg.baseCity} & back (~${leg.hrs} hrs drive) · Day visit`
+                                            : `Day visit only · with city tour`}
                                       </span>
                                     </p>
                                   ) : leg && leg.from ? (
                                     <p className="text-[11px] text-ocean flex items-start gap-1 mt-0.5 leading-snug">
                                       {I.car("w-3 h-3 shrink-0 mt-0.5")}
-                                      <span>From {leg.from}: ~{leg.km} km ({leg.hrs} hrs) · with city tour</span>
+                                      <span>From {leg.from} ({leg.hrs} hrs) · with city tour</span>
                                     </p>
                                   ) : (
                                     <p className="text-[11px] text-ocean flex items-center gap-1 mt-0.5">
@@ -3458,10 +3403,10 @@
                                     <p className="text-ink/75 mt-0.5 leading-snug">
                                       {formatShortDate(stopDates.checkIn)} ·{" "}
                                       {leg?.mode === "enroute" && leg?.nextCity
-                                        ? `Sightseeing stop on the way to ${leg.nextCity} — calculated for transport km only.`
+                                        ? `Sightseeing stop on the way to ${leg.nextCity} — no hotel stay required.`
                                         : leg?.baseCity
-                                          ? `Travel from ${leg.baseCity} and return same day — calculated for transport km only.`
-                                          : "No overnight stay — calculated for transport km only."}
+                                          ? `Travel from ${leg.baseCity} and return same day — no hotel stay required.`
+                                          : "No overnight stay — day excursion transport included."}
                                     </p>
                                   </div>
                                   <button
@@ -3549,7 +3494,7 @@
                                       type="button"
                                       onClick={() => updateStopNightsExact(s.id, 0)}
                                       className="text-[10.5px] font-semibold text-ink/55 hover:text-ocean underline"
-                                      title="Switch to a same-day visit with no hotel stay (km only)"
+                                      title="Switch to a same-day visit with no hotel stay"
                                     >
                                       Visit only (0 nts)
                                     </button>
@@ -4269,7 +4214,7 @@
       });
       const [stops, setStops] = useState(() => (Array.isArray(savedPlan?.stops) ? savedPlan.stops : []));
       const [customPlaces, setCustomPlaces] = useState(() => (Array.isArray(savedPlan?.customPlaces) ? savedPlan.customPlaces : []));
-      const [includeAirport, setIncludeAirport] = useState(() => (savedPlan?.includeAirport !== undefined ? savedPlan.includeAirport : true));
+      const [includeAirport, setIncludeAirport] = useState(true);
       const [tier, setTier] = useState(() => savedPlan?.tier || "4★ Premium");
       const [adults, setAdults] = useState(() => savedPlan?.adults || 2);
       const [children, setChildren] = useState(() => savedPlan?.children || 0);
