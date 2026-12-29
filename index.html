@@ -1375,6 +1375,18 @@
         currency !== "USD"
           ? `${currency} ${localPrice.toLocaleString(currency === "INR" ? "en-IN" : "en-US")}`
           : "";
+      const safeGuestCount = Math.max(1, totalPax);
+      const usdPerPerson = Math.round(usdPrice / safeGuestCount);
+      const localPerPerson = Math.round(localPrice / safeGuestCount);
+      const usdPerPersonLabel = `USD ${usdPerPerson.toLocaleString("en-US")}`;
+      const localPerPersonLabel =
+        currency !== "USD"
+          ? `${currency} ${localPerPerson.toLocaleString(currency === "INR" ? "en-IN" : "en-US")}`
+          : "";
+      const hotelTierCopy =
+        tier === "Suggest best for me"
+          ? "3-star boutique to 5-star luxury hotels available."
+          : `${tier.replace("3★ Boutique", "3-star boutique").replace("4★ Premium", "4-star premium").replace("5★ Luxury", "5-star luxury")} hotels available.`;
 
       const triggerBlobDownload = (blob, filename) => {
         const url = URL.createObjectURL(blob);
@@ -2033,40 +2045,84 @@
                     </div>
                   </div>
 
-                  {/* PDF-Only Estimated Price (Hidden when > 3 pax) */}
+                  {/* PDF-Only Private Chauffeur & Vehicle Price Card (Hidden when > 3 pax) */}
                   {hidePriceForGroup ? (
-                    <div className="mt-4 rounded-xl bg-white/10 border border-gold/30 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wider text-gold font-semibold">
-                          Custom Group Quote ({totalPax} Travellers)
-                        </p>
-                        <p className="text-[11px] text-white/85 mt-0.5 leading-snug">
-                          For groups of more than 3 guests, we arrange a spacious private van or mini-coach. Transport &amp; hotel charges will be sent directly via chat.
-                        </p>
+                    <div className="mt-4 rounded-2xl bg-white/10 border border-gold/30 p-4 space-y-2.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <p className="font-display font-bold text-base text-gold-light">
+                            Private Chauffeur &amp; Vehicle — Custom Group Quote ({totalPax} guests)
+                          </p>
+                          <p className="text-[11px] text-white/75 mt-0.5">
+                            {dossier.totalDays} {dossier.totalDays === 1 ? "day" : "days"} · {totalPax} guests · Approximately {legStats.totalKm} km
+                          </p>
+                        </div>
+                        <span className="text-xs font-display font-bold text-gold-light shrink-0">
+                          Confirm via Chat
+                        </span>
                       </div>
-                      <span className="text-xs font-display font-bold text-gold-light shrink-0">
-                        Confirm via Chat
-                      </span>
+                      <p className="text-[11px] text-white/85 leading-relaxed">
+                        For groups of more than 3 guests, we arrange a spacious private van or mini-coach. Fixed transport price &amp; separate optional hotel quotes will be shared directly before booking.
+                      </p>
+                      <div className="pt-2 border-t border-white/15 text-[11px] text-white/80">
+                        <strong className="text-gold-light">Accommodation — Optional:</strong> {hotelTierCopy} Hotel prices will be quoted separately before booking.
+                      </div>
                     </div>
                   ) : (
-                    <div className="mt-4 rounded-xl bg-white/10 border border-gold/30 p-3.5 flex items-center justify-between gap-4">
-                      <div>
-                        <p className="text-[10px] uppercase tracking-wider text-gold font-semibold">
-                          Estimated Transport Cost Only
-                        </p>
-                        <p className="text-[11px] text-white/80 mt-0.5 leading-snug">
-                          Private vehicle, chauffeur-guide &amp; city tours. We will send your hotel charges after finalizing.
-                        </p>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <p className="font-display font-bold text-lg text-gold-light leading-tight">
-                          {usdPriceLabel}
-                        </p>
-                        {localPriceLabel && (
-                          <p className="font-display font-bold text-sm text-white leading-tight mt-0.5">
-                            {localPriceLabel}
+                    <div className="mt-4 rounded-2xl bg-white/10 border border-gold/35 p-4 sm:p-5 space-y-3.5">
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div>
+                          <p className="font-display font-bold text-lg sm:text-xl text-gold-light leading-snug">
+                            Private Chauffeur &amp; Vehicle — {usdPriceLabel}
                           </p>
-                        )}
+                          <p className="text-xs text-white/80 mt-0.5 font-medium">
+                            {dossier.totalDays} {dossier.totalDays === 1 ? "day" : "days"} · {safeGuestCount} {safeGuestCount === 1 ? "guest" : "guests"} · Approximately {legStats.totalKm} km
+                          </p>
+                        </div>
+                        <div className="sm:text-right shrink-0 rounded-xl bg-black/20 border border-white/10 px-3.5 py-2 space-y-0.5">
+                          <p className="text-[11.5px] font-semibold text-white">
+                            Total transport price for {safeGuestCount} {safeGuestCount === 1 ? "guest" : "guests"} — <span className="text-gold-light font-bold">{usdPriceLabel}</span>{localPriceLabel ? ` (${localPriceLabel})` : ""}
+                          </p>
+                          <p className="text-[11.5px] font-semibold text-white/90">
+                            Per person — <span className="text-gold-light font-bold">{usdPerPersonLabel}</span>{localPerPersonLabel ? ` (${localPerPersonLabel})` : ""}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid sm:grid-cols-2 gap-3 pt-2.5 border-t border-white/15 text-[11.5px]">
+                        <div className="space-y-1">
+                          <p className="text-[10px] uppercase tracking-wider text-gold font-bold">
+                            What Is Included
+                          </p>
+                          <ul className="space-y-0.5 text-white/90">
+                            <li>✓ Private air-conditioned vehicle</li>
+                            <li>✓ English-speaking chauffeur</li>
+                            <li>✓ Fuel</li>
+                            <li>{includeAirport ? "✓ Airport pickup and drop-off (included)" : "• Airport pickup and drop-off (not selected)"}</li>
+                          </ul>
+                        </div>
+                        <div className="space-y-2">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-wider text-gold font-bold">
+                              Fixed Price &amp; Exclusions
+                            </p>
+                            <p className="text-white/85 leading-snug mt-0.5">
+                              Fixed price for the agreed itinerary. Extra distance is charged only if you request route changes, with your agreement.
+                            </p>
+                            <p className="text-white/70 leading-snug mt-1 text-[10.5px]">
+                              Excluded: Highway tolls, parking fees, driver accommodation &amp; sightseeing entrance fees.
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="pt-2.5 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-[11.5px]">
+                        <div>
+                          <span className="font-display font-bold text-gold-light">Accommodation — Optional: </span>
+                          <span className="text-white/85">
+                            {hotelTierCopy} Hotel prices will be quoted separately before booking.
+                          </span>
+                        </div>
                       </div>
                     </div>
                   )}
@@ -2089,10 +2145,10 @@
                 <div className="pdf-avoid-break rounded-2xl bg-white p-5 sm:p-6 border border-ink/10 shadow-sm">
                   <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3">
                     <p className="text-[10.5px] uppercase tracking-[0.22em] text-ocean font-bold">
-                      Selected Destinations &amp; Hotel Plan (BB Guide)
+                      Accommodation — Optional ({hotelTierCopy.replace(/\.$/, "")})
                     </p>
-                    <p className="text-[10.5px] text-ink/55 italic">
-                      Indicative Booking.com / Agoda BB rates · Final charges confirmed after chat
+                    <p className="text-[10.5px] text-ink/60 italic">
+                      Hotel prices will be quoted separately before booking
                     </p>
                   </div>
                   <div className="pdf-hotels-grid grid sm:grid-cols-2 gap-2.5 text-xs">
@@ -2146,8 +2202,8 @@
                               </p>
                               <p className="text-[10px] text-ink/60 mt-0.5">
                                 {effectiveRateUsd > 0
-                                  ? `Est. BB: From ~USD ${effectiveRateUsd}/nt (~USD ${effectiveRateUsd * s.nights} total) · Confirm after chat`
-                                  : "BB rate confirmed after chat"}
+                                  ? `Guide BB: ~USD ${effectiveRateUsd}/nt (~USD ${effectiveRateUsd * s.nights} total) · Quoted separately before booking`
+                                  : "Quoted separately before booking"}
                               </p>
                             </div>
                           </div>
@@ -2234,10 +2290,10 @@
                 <div className="pdf-avoid-break rounded-2xl bg-forest text-white p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="space-y-1.5">
                     <p className="text-[10.5px] uppercase tracking-[0.22em] text-gold font-semibold">
-                      Included in Your Private GoLanka Journey
+                      Included &amp; Booking Clarity
                     </p>
                     <p className="text-xs text-white/85 leading-relaxed max-w-xl">
-                      Private air-conditioned vehicle, English-speaking licensed chauffeur-guide, all listed city tours, airport pickup &amp; drop-off, government taxes, and 24/7 WhatsApp support. Transport cost only — we will send your hotel charges after finalizing your stays.
+                      Includes private air-conditioned vehicle, English-speaking chauffeur, fuel, and {includeAirport ? "airport pickup & drop-off" : "scheduled city transfers"}. Excludes highway tolls, parking fees, driver accommodation &amp; entrance tickets. Fixed price for the agreed itinerary; extra distance charged only on agreed route changes. Accommodation is optional — hotel prices will be quoted separately before booking.
                     </p>
                   </div>
                   <div className="text-xs shrink-0 space-y-1">
@@ -3383,10 +3439,10 @@
                                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/60 leading-snug">
                                     <span>
                                       {displayedRateUsd > 0
-                                        ? `Est. BB Rate: From ~USD ${displayedRateUsd}/night (~USD ${displayedRateUsd * s.nights} for ${s.nights} ${s.nights === 1 ? "nt" : "nts"}) · Live-check dates & confirm after chat.`
+                                        ? `Est. BB Guide: From ~USD ${displayedRateUsd}/night (~USD ${displayedRateUsd * s.nights} for ${s.nights} ${s.nights === 1 ? "nt" : "nts"}) · Quoted separately before booking.`
                                         : hasCatalogHotels
-                                          ? "Click Booking.com / Agoda to check live date rates · Final hotel rate confirmed after chat."
-                                          : "Enter any hotel & live date rate · Final hotel rate confirmed after chat."}
+                                          ? "Click Booking.com / Agoda to check live date rates · Hotel prices quoted separately before booking."
+                                          : "Enter any hotel & live date rate · Hotel prices quoted separately before booking."}
                                     </span>
 
                                     {!isCustomInputMode && s.hotel && (
@@ -3504,10 +3560,10 @@
                   <div className="space-y-4 pt-4 border-t border-white/10">
                     <div>
                       <span className="font-display font-bold text-lg text-gold-light block">
-                        Confirm Hotel &amp; Trip Rate via Chat
+                        Get Fixed Transport Quote &amp; Optional Hotel Rates
                       </span>
                       <span className="text-xs text-white/70 block mt-0.5 leading-relaxed">
-                        Download your day-by-day PDF itinerary or confirm live seasonal rates with our team via chat.
+                        Download your day-by-day PDF itinerary or confirm your fixed private chauffeur price &amp; separate hotel quotes via chat.
                       </span>
                     </div>
 
