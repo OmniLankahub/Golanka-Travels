@@ -594,19 +594,19 @@
               </div>
 
               {/* RIGHT: Horizontal Destination Card Deck + Slider Controls */}
-              <div className="lg:col-span-6 min-w-0">
+              <div className="lg:col-span-6 min-w-0 lg:flex lg:flex-col lg:items-end">
                 {/* Upcoming Cards Row */}
                 <div
                   key={`deck-${activeIdx}`}
-                  className="hero-deck-shift flex items-stretch gap-3 sm:gap-4 overflow-x-auto lg:overflow-visible no-scrollbar pb-2 lg:pb-0 lg:-mr-24"
+                  className="hero-deck-shift flex items-stretch gap-2.5 sm:gap-3 overflow-x-auto lg:overflow-visible no-scrollbar pb-1.5 lg:pb-0 max-w-full"
                 >
                   {upcomingCards.map((card, idx) => (
                     <button
                       key={`${card.id}-${idx}`}
                       type="button"
                       onClick={() => goToSlide(card.slideIndex)}
-                      className={`group relative shrink-0 w-[132px] sm:w-[155px] xl:w-[172px] h-[185px] sm:h-[225px] xl:h-[252px] rounded-2xl overflow-hidden text-left shadow-[0_18px_40px_rgba(0,0,0,0.45)] border border-white/20 hover:border-gold transition-all duration-300 hover:-translate-y-1.5 ${
-                        idx === 3 ? "opacity-85 lg:opacity-90" : ""
+                      className={`group relative shrink-0 w-[96px] sm:w-[112px] xl:w-[126px] h-[134px] sm:h-[158px] xl:h-[178px] rounded-xl overflow-hidden text-left shadow-[0_14px_30px_rgba(0,0,0,0.45)] border border-white/20 hover:border-gold transition-all duration-300 hover:-translate-y-1 ${
+                        idx === 3 ? "opacity-90" : ""
                       }`}
                     >
                       <img
@@ -615,11 +615,11 @@
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent" />
-                      <div className="absolute bottom-3 left-3 right-3">
-                        <p className="text-[9px] sm:text-[9.5px] uppercase tracking-wider text-gold-light/95 font-medium truncate">
+                      <div className="absolute bottom-2 left-2.5 right-2.5">
+                        <p className="text-[7.5px] sm:text-[8.5px] uppercase tracking-wider text-gold-light/95 font-medium truncate">
                           {card.region.split(" · ")[0]}
                         </p>
-                        <p className="font-display font-bold uppercase text-xs sm:text-sm text-white leading-tight mt-0.5 line-clamp-2">
+                        <p className="font-display font-bold uppercase text-[10.5px] sm:text-xs text-white leading-tight mt-0.5 line-clamp-2">
                           {card.title.replace("\n", " ")}
                         </p>
                       </div>
@@ -628,13 +628,13 @@
                 </div>
 
                 {/* Controls Bar: Circular Prev / Next + Progress Line + 01 Counter */}
-                <div className="mt-4 sm:mt-6 flex items-center gap-3 sm:gap-4 pr-16 lg:pr-14">
-                  <div className="flex items-center gap-2 shrink-0">
+                <div className="mt-3 sm:mt-4 w-full max-w-[540px] flex items-center gap-2.5 sm:gap-3 pr-16 lg:pr-14">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={handlePrev}
                       aria-label="Previous destination"
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/35 bg-white/10 hover:bg-white hover:text-ink text-white backdrop-blur-md flex items-center justify-center transition-colors text-sm font-bold"
+                      className="w-8 h-8 rounded-full border border-white/35 bg-white/10 hover:bg-white hover:text-ink text-white backdrop-blur-md flex items-center justify-center transition-colors text-xs font-bold"
                     >
                       ‹
                     </button>
@@ -642,7 +642,7 @@
                       type="button"
                       onClick={handleNext}
                       aria-label="Next destination"
-                      className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-white/35 bg-white/10 hover:bg-white hover:text-ink text-white backdrop-blur-md flex items-center justify-center transition-colors text-sm font-bold"
+                      className="w-8 h-8 rounded-full border border-white/35 bg-white/10 hover:bg-white hover:text-ink text-white backdrop-blur-md flex items-center justify-center transition-colors text-xs font-bold"
                     >
                       ›
                     </button>
@@ -658,8 +658,8 @@
 
                   {/* Bold Tabular Slide Counter (01, 02...) */}
                   <div className="shrink-0 flex items-baseline gap-1 font-display font-bold tabular-nums text-white">
-                    <span className="text-xl sm:text-3xl leading-none">{formattedNum}</span>
-                    <span className="text-[11px] text-white/45">/ {String(total).padStart(2, "0")}</span>
+                    <span className="text-lg sm:text-2xl leading-none">{formattedNum}</span>
+                    <span className="text-[10px] text-white/45">/ {String(total).padStart(2, "0")}</span>
                   </div>
                 </div>
               </div>
