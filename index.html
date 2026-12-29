@@ -1080,6 +1080,7 @@
 
       const days = [];
       let dayCounter = 1;
+      let pendingEnRoute = [];
 
       stops.forEach((stop, stopIdx) => {
         const info = placeMap[stop.id];
@@ -1090,51 +1091,44 @@
           : `GoLanka Curated ${tier} Stay`;
 
         if (stop.nights === 0) {
+          const isEnRouteCarry = leg?.mode === "enroute" && (stopIdx < stops.length - 1 || (includeAirport && legStats.returnLeg));
+          if (isEnRouteCarry) {
+            pendingEnRoute.push({ stop, info, tpl, leg });
+            return;
+          }
+
           const tplDay = tpl.days[0] || {
             title: `${info.shortName} Day Excursion`,
             morning: `Depart after breakfast for a scenic day excursion to ${info.shortName}.`,
-            afternoon: `Enjoy a guided ${info.shortName} city tour before continuing comfortably.`,
-            evening: `Continue your journey cleanly in the late afternoon.`
+            afternoon: `Enjoy a guided ${info.shortName} city tour before returning comfortably in the evening.`,
+            evening: `Return to your base hotel for a relaxed evening.`
           };
           const visitDateIso = addDaysIso(checkInIso, Math.max(0, dayCounter - 1));
-          const isEnRoute = leg?.mode === "enroute" && leg?.nextCity;
-          const excursionBadge = isEnRoute
-            ? `${leg.from ? `From ${leg.from}` : "En route"} → ${leg.nextCity} · ~${leg.km} km (${leg.hrs} hrs) · Day visit`
-            : leg?.baseCity
-              ? `From ${leg.baseCity} & back · ~${leg.km} km (${leg.hrs} hrs) · Day visit`
-              : `Day Visit · ~${leg?.km || 30} km · No hotel stay`;
+          const excursionBadge = leg?.baseCity
+            ? `From ${leg.baseCity} & back · ~${leg.km} km (${leg.hrs} hrs) · Day visit`
+            : `Day Visit · ~${leg?.km || 30} km · No hotel stay`;
 
           days.push({
             dayNumber: totalNights === 0 ? 1 : dayCounter,
             isDayVisit: true,
             dayBadge: totalNights === 0
               ? `Day 1 · ${formatShortDate(visitDateIso)} (Day Tour)`
-              : isEnRoute
-                ? `En-Route Stop · ${formatShortDate(visitDateIso)}`
-                : `Same-Day Excursion · ${formatShortDate(visitDateIso)}`,
+              : `Same-Day Excursion · ${formatShortDate(visitDateIso)}`,
             dateIso: visitDateIso,
             dateLabel: formatShortDate(visitDateIso),
             city: info.shortName,
-            cityTag: `${tpl.subtitle || info.tag} · ${isEnRoute ? "En-Route Day Visit" : "Day Visit Only"}`,
+            cityTag: `${tpl.subtitle || info.tag} · Day Visit Only`,
             image: info.image,
-            title: isEnRoute
-              ? `${leg.from ? `${leg.from} → ` : ""}${info.shortName} → ${leg.nextCity} (Day Visit)`
-              : leg?.baseCity
-                ? `${info.shortName} Day Trip (From ${leg.baseCity})`
-                : `${info.shortName} Day Visit`,
+            title: leg?.baseCity ? `${info.shortName} Day Trip (From ${leg.baseCity})` : `${info.shortName} Day Visit`,
             transferBadge: excursionBadge,
             morning: tplDay.morning,
             afternoon: tplDay.afternoon,
-            evening: isEnRoute
-              ? `Continue onward by late afternoon from ${info.shortName} to ${leg.nextCity} — no overnight hotel stay in ${info.shortName} (calculated for transport km only).`
-              : leg?.baseCity
-                ? `Late afternoon scenic drive returning to ${leg.baseCity} — no overnight hotel stay in ${info.shortName} (calculated for transport km only).`
-                : `Return comfortably in the evening — calculated for transport km only (no overnight hotel stay).`,
-            hotel: isEnRoute
-              ? `Day Visit Only — ${leg.from ? `${leg.from} → ` : ""}${info.shortName} → ${leg.nextCity} (No hotel stay · km only)`
-              : leg?.baseCity
-                ? `Day Visit Only — Return to ${leg.baseCity} (No hotel stay · km only)`
-                : "Day Visit Only (No hotel stay · km only)",
+            evening: leg?.baseCity
+              ? `Late afternoon scenic drive returning to ${leg.baseCity} — no overnight hotel stay in ${info.shortName} (calculated for transport km only).`
+              : `Return comfortably in the evening — calculated for transport km only (no overnight hotel stay).`,
+            hotel: leg?.baseCity
+              ? `Day Visit Only — Return to ${leg.baseCity} (No hotel stay · km only)`
+              : "Day Visit Only (No hotel stay · km only)",
             tip: tpl.tip || ""
           });
           return;
@@ -1147,6 +1141,43 @@
             afternoon: `Continue with a guided ${info.shortName} city tour tailored to your interests.`,
             evening: `Unwind with authentic Sri Lankan hospitality at your hotel.`
           };
+
+          const currentDayDate = addDaysIso(checkInIso, dayCounter - 1);
+          const hasMergedEnRoute = n === 0 && pendingEnRoute.length > 0;
+
+          if (hasMergedEnRoute) {
+            const visitList = pendingEnRoute.splice(0);
+            const originCity = visitList[0].leg?.from || "";
+            const viaNames = visitList.map((v) => v.info.shortName);
+            const combinedKm = visitList.reduce((acc, v) => acc + (v.leg?.km || 0), 0) + (leg?.km || 0);
+            const combinedHrs = Number((visitList.reduce((acc, v) => acc + (v.leg?.hrs || 0), 0) + (leg?.hrs || 0)).toFixed(1));
+            const leadMorning = visitList
+              .map((v) => `${v.info.shortName} visit: ${v.tpl?.days?.[0]?.morning || `Explore the highlights of ${v.info.shortName}.`}`)
+              .join(" ");
+            const enrouteAfternoon = visitList
+              .map((v) => v.tpl?.days?.[0]?.afternoon)
+              .filter(Boolean)
+              .join(" ");
+
+            days.push({
+              dayNumber: dayCounter++,
+              isDayVisit: false,
+              dayBadge: `Day ${dayCounter - 1} · ${formatShortDate(currentDayDate)}`,
+              dateIso: currentDayDate,
+              dateLabel: formatShortDate(currentDayDate),
+              city: `${viaNames.join(" → ")} → ${info.shortName}`,
+              cityTag: `Day Visit + Overnight in ${info.shortName}`,
+              image: info.image,
+              title: `${originCity ? `${originCity} → ` : ""}${viaNames.map((v) => `${v} (Day Visit)`).join(" → ")} → ${info.shortName}`,
+              transferBadge: `${originCity ? `From ${originCity} via ` : ""}${viaNames.join(", ")} → ${info.shortName} · ~${combinedKm} km (${combinedHrs} hrs) · Combined day`,
+              morning: leadMorning,
+              afternoon: `${enrouteAfternoon ? `${enrouteAfternoon} ` : ""}Continue onward to check into ${info.shortName} — ${tplDay.afternoon}`,
+              evening: tplDay.evening,
+              hotel: `${hotelLabel} (Day visit in ${viaNames.join(", ")} · km only)`,
+              tip: visitList[0].tpl?.tip || tpl.tip || ""
+            });
+            continue;
+          }
 
           const isFirstStopArrival = stopIdx === 0 && n === 0 && includeAirport;
           const isExtraSlowDay = n >= tpl.days.length;
@@ -1161,7 +1192,6 @@
             ? `Ayubowan! Your private English-speaking GoLanka chauffeur-guide greets you at Bandaranaike International Airport (CMB) with a chilled king coconut, before heading toward ${info.shortName}.`
             : tplDay.morning;
 
-          const currentDayDate = addDaysIso(checkInIso, dayCounter - 1);
           const transferBadge = n === 0
             ? leg && leg.from
               ? `From ${leg.from} · ~${leg.km} km (${leg.hrs} hrs) · with city tour`
@@ -1190,18 +1220,30 @@
 
       if (includeAirport && stops.length > 0 && legStats.returnLeg) {
         const returnLeg = legStats.returnLeg;
+        const depVisits = pendingEnRoute.splice(0);
+        const depViaNames = depVisits.map((v) => v.info.shortName);
+        const depOrigin = depVisits.length > 0 ? (depVisits[0].leg?.from || returnLeg.from) : returnLeg.from;
+        const depCombinedKm = depVisits.reduce((acc, v) => acc + (v.leg?.km || 0), 0) + returnLeg.km;
+        const depCombinedHrs = Number((depVisits.reduce((acc, v) => acc + (v.leg?.hrs || 0), 0) + returnLeg.hrs).toFixed(1));
+
         days.push({
           dayNumber: dayCounter,
           isDayVisit: false,
           dayBadge: `Day ${dayCounter} · ${formatShortDate(checkOutIso)}`,
           dateIso: checkOutIso,
           dateLabel: formatShortDate(checkOutIso),
-          city: "Katunayake (CMB)",
-          cityTag: "Safe Departure Transfer",
+          city: depViaNames.length > 0 ? `${depViaNames.join(" → ")} → Katunayake (CMB)` : "Katunayake (CMB)",
+          cityTag: depViaNames.length > 0 ? "En-Route Visit & Departure Transfer" : "Safe Departure Transfer",
           image: "./assets/images/hero.jpg",
-          title: `Farewell ${returnLeg.from} → Katunayake Airport`,
-          transferBadge: `Airport Transfer from ${returnLeg.from} · ~${returnLeg.km} km (${returnLeg.hrs} hrs)`,
-          morning: `Savour a unhurried final Sri Lankan breakfast at your hotel with time for last-minute Ceylon tea or spice shopping.`,
+          title: depViaNames.length > 0
+            ? `Farewell ${depOrigin} → ${depViaNames.map((v) => `${v} (Day Visit)`).join(" → ")} → Katunayake Airport`
+            : `Farewell ${returnLeg.from} → Katunayake Airport`,
+          transferBadge: depViaNames.length > 0
+            ? `From ${depOrigin} via ${depViaNames.join(", ")} → Katunayake · ~${depCombinedKm} km (${depCombinedHrs} hrs)`
+            : `Airport Transfer from ${returnLeg.from} · ~${returnLeg.km} km (${returnLeg.hrs} hrs)`,
+          morning: depVisits.length > 0
+            ? `Morning sightseeing in ${depViaNames.join(", ")}: ${depVisits.map((v) => v.tpl?.days?.[0]?.morning || `Explore ${v.info.shortName}.`).join(" ")}`
+            : `Savour a unhurried final Sri Lankan breakfast at your hotel with time for last-minute Ceylon tea or spice shopping.`,
           afternoon: `Private air-conditioned chauffeur transfer to Bandaranaike International Airport in comfortable time for your departure flight.`,
           evening: `Bohoma sthuthi — thank you for exploring the Pearl of the Indian Ocean with GoLanka Travels!`,
           hotel: "Departure Day (No overnight stay)",
@@ -2215,7 +2257,7 @@
                                 </p>
                                 <p className="text-[10px] text-ink/65 mt-0.5">
                                   {isEnRoute
-                                    ? `Sightseeing on the way to ${leg.nextCity} — no hotel stay required (~${leg?.km || 30} km).`
+                                    ? `Combined with Day ${nightOffset + 1} (${leg.nextCity}) — no hotel stay in ${info.shortName} (~${leg?.km || 30} km).`
                                     : `No hotel stay required — calculated for transport km only (~${leg?.km || 30} km).`}
                                 </p>
                               </div>
