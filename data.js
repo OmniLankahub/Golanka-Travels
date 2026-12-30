@@ -14,6 +14,7 @@ window.GOLANKA_DATA = {
     email: "golanka.travel@outlook.com",
     instagram: "https://www.instagram.com/golanka_travel?avpt=amVpb3l2YjF6ZXBz&utm_source=qr",
     facebook: "https://www.facebook.com/share/1CcZkxRAH7/?mibextid=wwXIfr",
+    tripadvisor: "https://www.tripadvisor.com/Attraction_Review-g293962-d34369612-Reviews-GoLanka_Travel-Colombo_Western_Province.html",
     // Optional: paste your Google Apps Script / Make / Supabase webhook URL to collect every PDF lead automatically
     leadWebhookUrl: "",
     // Sends PDF & Contact form leads to `email` via FormSubmit.co (click the 1-time confirmation email on first submission)
