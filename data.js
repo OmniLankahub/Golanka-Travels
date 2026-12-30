@@ -6,6 +6,8 @@
 window.GOLANKA_DATA = {
   brand: {
     name: "GoLanka Travels",
+    domain: "exploregolanka.com",
+    website: "https://exploregolanka.com",
     tagline: "Discover the Pearl of the Indian Ocean",
     sub: "Premium Sri Lankan travel experiences · Private journeys · Authentic experiences",
     whatsapp: "+94712150561",
@@ -614,6 +616,52 @@ window.GOLANKA_DATA = {
 
   plannerPresets: [
     {
+      id: "highlights-5",
+      label: "5-Day Highlights",
+      stops: [
+        { id: "sigiriya", nights: 1 },
+        { id: "kandy", nights: 1 },
+        { id: "nuwara-eliya", nights: 1 },
+        { id: "colombo", nights: 1 }
+      ]
+    },
+    {
+      id: "island-7",
+      label: "7-Day Island Tour",
+      stops: [
+        { id: "sigiriya", nights: 2 },
+        { id: "kandy", nights: 1 },
+        { id: "nuwara-eliya", nights: 1 },
+        { id: "bentota", nights: 1 },
+        { id: "colombo", nights: 1 }
+      ]
+    },
+    {
+      id: "nature-10",
+      label: "10-Day Nature Adventure",
+      stops: [
+        { id: "sigiriya", nights: 2 },
+        { id: "kandy", nights: 1 },
+        { id: "nuwara-eliya", nights: 1 },
+        { id: "ella", nights: 2 },
+        { id: "yala", nights: 1 },
+        { id: "mirissa", nights: 1 },
+        { id: "galle", nights: 1 }
+      ]
+    },
+    {
+      id: "honeymoon",
+      label: "Honeymoon Escape",
+      stops: [
+        { id: "kandy", nights: 1 },
+        { id: "ella", nights: 2 },
+        { id: "yala", nights: 1 },
+        { id: "mirissa", nights: 2 },
+        { id: "galle", nights: 1 },
+        { id: "bentota", nights: 1 }
+      ]
+    },
+    {
       id: "classic",
       label: "Classic 9-Stop Loop",
       stops: [
@@ -622,29 +670,6 @@ window.GOLANKA_DATA = {
         { id: "nuwara-eliya", nights: 2 },
         { id: "yala", nights: 1 },
         { id: "galle", nights: 2 },
-        { id: "bentota", nights: 2 },
-        { id: "colombo", nights: 1 }
-      ]
-    },
-    {
-      id: "honeymoon",
-      label: "Honeymoon Hills & Coast",
-      stops: [
-        { id: "kandy", nights: 1 },
-        { id: "ella", nights: 2 },
-        { id: "yala", nights: 2 },
-        { id: "mirissa", nights: 2 },
-        { id: "galle", nights: 2 },
-        { id: "bentota", nights: 2 }
-      ]
-    },
-    {
-      id: "express",
-      label: "7-Day Highlights",
-      stops: [
-        { id: "sigiriya", nights: 2 },
-        { id: "kandy", nights: 1 },
-        { id: "nuwara-eliya", nights: 1 },
         { id: "bentota", nights: 2 },
         { id: "colombo", nights: 1 }
       ]
@@ -718,39 +743,126 @@ window.GOLANKA_DATA = {
   ],
 
   // ---------------------------------------------------------------------------
-  // Packages — price per person in EUR (based on 2 sharing)
+  // Bookable Packages — fixed chauffeur transport + optional hotel quotes
   // ---------------------------------------------------------------------------
   packages: [
     {
-      id: "classic",
-      title: "Classic Sri Lanka Loop",
-      days: 14,
-      nights: 13,
-      price: 1690,
-      badge: "Most popular",
+      id: "highlights-5",
+      title: "GoLanka 5-Day Highlights",
+      days: 5,
+      nights: 4,
+      price: 590,
+      badge: "Express Break",
+      defaultTier: "3★ Boutique",
+      stops: ["Katunayake", "Sigiriya", "Kandy", "Nuwara Eliya", "Colombo", "Katunayake"],
+      plannerStops: [
+        { id: "sigiriya", nights: 1 },
+        { id: "kandy", nights: 1 },
+        { id: "nuwara-eliya", nights: 1 },
+        { id: "colombo", nights: 1 }
+      ],
+      includes: [
+        "Private air-conditioned car & fuel",
+        "English-speaking chauffeur-guide",
+        "Airport pickup & drop-off included",
+        "Sigiriya, Kandy & Tea Country city tours"
+      ]
+    },
+    {
+      id: "island-7",
+      title: "GoLanka 7-Day Island Tour",
+      days: 7,
+      nights: 6,
+      price: 890,
+      badge: "Most Popular",
       featured: true,
-      stops: ["Katunayake", "Sigiriya", "Kandy", "Nuwara Eliya", "Yala", "Galle", "Bentota", "Colombo", "Katunayake"],
-      includes: ["Private car & chauffeur guide", "4★ / boutique hotels with breakfast", "Yala & Minneriya jeep safaris", "Scenic train tickets"]
+      defaultTier: "4★ Premium",
+      stops: ["Katunayake", "Sigiriya", "Kandy", "Nuwara Eliya", "Bentota", "Colombo", "Katunayake"],
+      plannerStops: [
+        { id: "sigiriya", nights: 2 },
+        { id: "kandy", nights: 1 },
+        { id: "nuwara-eliya", nights: 1 },
+        { id: "bentota", nights: 1 },
+        { id: "colombo", nights: 1 }
+      ],
+      includes: [
+        "Private air-conditioned vehicle & fuel",
+        "English-speaking chauffeur-guide",
+        "Culture, tea hills & golden beach coast",
+        "Optional hotels quoted before booking"
+      ]
     },
     {
-      id: "honeymoon",
-      title: "Honeymoon in Paradise",
-      days: 12,
-      nights: 11,
-      price: 2150,
-      badge: "Couples",
-      stops: ["Katunayake", "Sigiriya", "Kandy", "Nuwara Eliya", "Yala", "Galle", "Bentota", "Katunayake"],
-      includes: ["Luxury & boutique villas", "Candle-lit beach dinner", "Couples Ayurveda spa", "Honeymoon cake & room decoration"]
-    },
-    {
-      id: "family",
-      title: "Family Adventure",
+      id: "nature-10",
+      title: "GoLanka 10-Day Nature Adventure",
       days: 10,
       nights: 9,
       price: 1290,
-      badge: "Families",
-      stops: ["Katunayake", "Sigiriya", "Kandy", "Nuwara Eliya", "Yala", "Bentota", "Katunayake"],
-      includes: ["Spacious van & child seats", "Family rooms & pools", "Elephant & turtle experiences", "Kid-friendly pace"]
+      badge: "Wildlife & Trek",
+      defaultTier: "4★ Premium",
+      stops: ["Katunayake", "Sigiriya", "Kandy", "Nuwara Eliya", "Ella", "Yala", "Mirissa", "Galle", "Katunayake"],
+      plannerStops: [
+        { id: "sigiriya", nights: 2 },
+        { id: "kandy", nights: 1 },
+        { id: "nuwara-eliya", nights: 1 },
+        { id: "ella", nights: 2 },
+        { id: "yala", nights: 1 },
+        { id: "mirissa", nights: 1 },
+        { id: "galle", nights: 1 }
+      ],
+      includes: [
+        "Private SUV / van with A/C & fuel",
+        "Yala leopard safari & Minneriya wildlife route",
+        "Ella scenic train highlands & hikes",
+        "Southern whale bay & Galle Fort stops"
+      ]
+    },
+    {
+      id: "honeymoon",
+      title: "GoLanka Honeymoon Escape",
+      days: 9,
+      nights: 8,
+      price: 1490,
+      badge: "Couples",
+      defaultTier: "5★ Luxury",
+      stops: ["Katunayake", "Kandy", "Ella", "Yala", "Mirissa", "Galle", "Bentota", "Katunayake"],
+      plannerStops: [
+        { id: "kandy", nights: 1 },
+        { id: "ella", nights: 2 },
+        { id: "yala", nights: 1 },
+        { id: "mirissa", nights: 2 },
+        { id: "galle", nights: 1 },
+        { id: "bentota", nights: 1 }
+      ],
+      includes: [
+        "Private chauffeur-driven touring throughout",
+        "Misty Ella tea ridges & Yala safari",
+        "Romantic Mirissa bay & Bentota coast",
+        "Boutique or 5★ honeymoon stays quoted separately"
+      ]
+    },
+    {
+      id: "private-driver",
+      title: "GoLanka Private Driver Tour",
+      days: 6,
+      nights: 5,
+      price: 490,
+      badge: "100% Flexible",
+      isWideSpotlight: true,
+      defaultTier: "Suggest best for me",
+      stops: ["Katunayake", "Your Custom Cities", "Sigiriya", "Kandy", "Galle", "Colombo", "Katunayake"],
+      plannerStops: [
+        { id: "sigiriya", nights: 1 },
+        { id: "kandy", nights: 2 },
+        { id: "galle", nights: 1 },
+        { id: "colombo", nights: 1 }
+      ],
+      includes: [
+        "Dedicated English-speaking chauffeur & A/C car",
+        "Fuel + airport pickup & drop-off included",
+        "Add or change any cities, day visits & dates",
+        "Fixed transport quote · Book hotels your way"
+      ]
     }
   ],
 
