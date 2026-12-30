@@ -915,6 +915,27 @@ window.GOLANKA_DATA = {
       flag: "🇦🇺",
       trip: "Classic Loop · 14 days",
       text: "Travelling solo I wanted someone I could trust. GoLanka exceeded every expectation — we saw three leopards in Yala!"
+    },
+    {
+      name: "Aarav & Priya Sharma",
+      country: "Mumbai, India",
+      flag: "🇮🇳",
+      trip: "7-Day Island Tour",
+      text: "Travelled from Mumbai with our parents — smooth airport pickup, spotless car, and wonderful recommendations for great Indian & vegetarian meals in Kandy and Nuwara Eliya."
+    },
+    {
+      name: "Rohan & Meera Nair",
+      country: "Bengaluru, India",
+      flag: "🇮🇳",
+      trip: "Honeymoon · 6 days",
+      text: "Loved how transparent and easy everything was! Watching sunrise over Sigiriya and walking Galle Fort ramparts at sunset made our honeymoon truly special."
+    },
+    {
+      name: "Vikram & Ananya Patel",
+      country: "New Delhi, India",
+      flag: "🇮🇳",
+      trip: "Family Adventure · 8 days",
+      text: "Best family trip we have taken. Our chauffeur knew every scenic stop between Ella, Yala, and Bentota and kept the kids happy throughout the journey."
     }
   ],
 
