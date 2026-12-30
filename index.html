@@ -3,18 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GoLanka Travels — Discover the Pearl of the Indian Ocean</title>
+  <title>Explore GoLanka — Your Sri Lanka, Your Journey</title>
+  <link rel="icon" type="image/jpeg" href="./assets/images/logo.jpg" />
   <meta
     name="description"
-    content="GoLanka Travels: Premium Sri Lankan travel experiences, private journeys, and authentic tours. Classic route: Katunayake, Sigiriya, Kandy, Nuwara Eliya, Yala, Galle, Bentota, Colombo."
+    content="Explore GoLanka — Your Sri Lanka, Your Journey. Private Sri Lankan chauffeur tours, curated packages & bespoke itineraries across Sigiriya, Kandy, Nuwara Eliya, Ella, Yala, Galle & Bentota."
   />
   <link rel="canonical" href="https://exploregolanka.com/" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://exploregolanka.com/" />
-  <meta property="og:title" content="GoLanka Travels — Discover the Pearl of the Indian Ocean" />
+  <meta property="og:title" content="Explore GoLanka — Your Sri Lanka, Your Journey" />
   <meta
     property="og:description"
-    content="Private Sri Lanka chauffeur-guide tours, curated 5 to 10 day packages & custom trip planner with instant itinerary PDF."
+    content="Your Sri Lanka, Your Journey — Private chauffeur-guide tours, curated 5 to 10 day packages & custom trip planner with instant itinerary PDF."
   />
   <meta property="og:image" content="https://exploregolanka.com/assets/images/hero.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
@@ -258,10 +259,22 @@
       <a
         href="#home"
         onClick={(e) => { e.preventDefault(); onNavigate("home"); }}
-        className="inline-flex items-center group focus:outline-none shrink-0"
+        className="inline-flex items-center gap-2.5 group focus:outline-none shrink-0"
       >
-        <span className="font-display font-semibold tracking-[0.1em] sm:tracking-[0.12em] text-[13px] sm:text-base uppercase text-white whitespace-nowrap">
-          GOLANKA <span className="text-gold-light">TRAVELS</span>
+        <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white p-0.5 shadow-md overflow-hidden shrink-0 flex items-center justify-center">
+          <img
+            src="./assets/images/logo.jpg"
+            alt="Explore GoLanka"
+            className="w-full h-full object-cover object-[50%_20%] rounded-lg"
+          />
+        </span>
+        <span className="flex flex-col leading-none">
+          <span className="font-display font-bold tracking-[0.07em] sm:tracking-[0.11em] text-[12px] sm:text-base uppercase text-white whitespace-nowrap">
+            EXPLORE <span className="text-gold-light">GOLANKA</span>
+          </span>
+          <span className="text-[8.5px] sm:text-[9.5px] tracking-[0.08em] text-white/70 font-medium mt-0.5 hidden sm:block whitespace-nowrap">
+            Your Sri Lanka, Your Journey
+          </span>
         </span>
       </a>
     );
@@ -597,8 +610,8 @@
                       {I[s.key]("w-3.5 h-3.5")}
                     </a>
                   ))}
-                  <span className="text-[10.5px] uppercase tracking-[0.2em] text-white/55 ml-1 hidden sm:inline">
-                    GoLanka Travels · Private Chauffeur Journeys
+                  <span className="text-[10.5px] uppercase tracking-[0.2em] text-white/60 ml-1 hidden sm:inline">
+                    Explore GoLanka · Your Sri Lanka, Your Journey
                   </span>
                 </div>
               </div>
@@ -1253,7 +1266,7 @@
             ? `Morning sightseeing in ${depViaNames.join(", ")}: ${depVisits.map((v) => v.tpl?.days?.[0]?.morning || `Explore ${v.info.shortName}.`).join(" ")}`
             : `Savour a unhurried final Sri Lankan breakfast at your hotel with time for last-minute Ceylon tea or spice shopping.`,
           afternoon: `Private air-conditioned chauffeur transfer to Bandaranaike International Airport in comfortable time for your departure flight.`,
-          evening: `Bohoma sthuthi — thank you for exploring the Pearl of the Indian Ocean with GoLanka Travels!`,
+          evening: `Bohoma sthuthi — thank you for exploring the Pearl of the Indian Ocean with Explore GoLanka!`,
           hotel: "Departure Day (No overnight stay)",
           tip: "We recommend arriving at Katunayake Airport 3 hours before international departure."
         });
@@ -1520,6 +1533,14 @@
                     const nw = img.naturalWidth;
                     const nh = img.naturalHeight;
                     if (!nw || !nh) return resolve();
+                    if (img.classList.contains("pdf-logo-img")) {
+                      const c = document.createElement("canvas");
+                      c.width = nw;
+                      c.height = nh;
+                      c.getContext("2d").drawImage(img, 0, 0);
+                      img.src = c.toDataURL("image/jpeg", 0.95);
+                      return resolve();
+                    }
                     const tw = 1360;
                     const th = 336;
                     const canvas = document.createElement("canvas");
@@ -1974,7 +1995,7 @@
           </button>
 
           <p className="text-[11px] text-center text-white/50">
-            No spam · Genuine WhatsApp &amp; email · Used by GoLanka Travels to confirm your trip
+            No spam · Genuine WhatsApp &amp; email · Used by Explore GoLanka to confirm your trip
           </p>
         </form>
       );
@@ -2072,14 +2093,23 @@
             >
               {/* Luxury Cover Banner */}
               <div className="bg-forest text-white p-5 sm:p-10 relative overflow-hidden">
-                <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4 border-b border-white/15 pb-5 sm:pb-6">
-                  <div>
-                    <span className="font-display font-bold tracking-[0.14em] text-base sm:text-lg uppercase text-white">
-                      GOLANKA <span className="text-gold-light">TRAVELS</span>
-                    </span>
-                    <p className="text-[11px] text-white/70 mt-1">
-                      Discover the Pearl of the Indian Ocean · Private Bespoke Journeys
-                    </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-b border-white/15 pb-5 sm:pb-6">
+                  <div className="flex items-center gap-3">
+                    <div className="h-14 sm:h-16 rounded-2xl bg-white px-2.5 py-1.5 shadow-lg overflow-hidden shrink-0 flex items-center justify-center">
+                      <img
+                        src="./assets/images/logo.jpg"
+                        alt="Explore GoLanka"
+                        className="pdf-logo-img h-full w-auto object-contain"
+                      />
+                    </div>
+                    <div>
+                      <span className="font-display font-bold tracking-[0.12em] text-sm sm:text-lg uppercase text-white">
+                        EXPLORE <span className="text-gold-light">GOLANKA</span>
+                      </span>
+                      <p className="text-[11px] text-gold-light/90 font-medium mt-0.5">
+                        Your Sri Lanka, Your Journey
+                      </p>
+                    </div>
                   </div>
                   <div className="sm:text-right text-xs text-white/75">
                     <p className="text-gold-light font-semibold">Custom Travel Dossier · Tour ID: {tourId}</p>
@@ -2386,7 +2416,8 @@
                     </p>
                   </div>
                   <div className="text-xs shrink-0 space-y-1">
-                    <p className="font-display font-bold text-gold-light">GoLanka Travels</p>
+                    <p className="font-display font-bold text-gold-light">Explore GoLanka</p>
+                    <p className="text-white/70 text-[11px]">Your Sri Lanka, Your Journey</p>
                     <p>WhatsApp: {DATA.brand.whatsapp}</p>
                     <p>{DATA.brand.email}</p>
                   </div>
@@ -3909,7 +3940,7 @@
           </div>
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {DATA.packages.map((p) => {
-              const waText = `Hi GoLanka Travels! I would like to book the *${p.title}* (${p.days} days / ${p.nights} nights).\nRoute: ${p.stops.join(" → ")}\nPlease confirm availability & quote.`;
+              const waText = `Hi Explore GoLanka! I would like to book the *${p.title}* (${p.days} days / ${p.nights} nights).\nRoute: ${p.stops.join(" → ")}\nPlease confirm availability & quote.`;
               const waHref = `https://wa.me/${DATA.brand.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(waText)}`;
               return (
                 <div
@@ -4193,7 +4224,24 @@
         <div className="max-w-7xl mx-auto px-5 lg:px-10">
           <div className="grid md:grid-cols-4 gap-10 pb-10 border-b border-white/10">
             <div className="md:col-span-2">
-              <Logo onNavigate={onNavigate} />
+              <div className="inline-flex items-center gap-3.5 flex-wrap">
+                <div className="h-20 sm:h-24 rounded-2xl bg-white p-2 shadow-xl overflow-hidden shrink-0">
+                  <img
+                    src="./assets/images/logo.jpg"
+                    alt="Explore GoLanka Logo"
+                    className="h-full w-auto object-contain"
+                  />
+                </div>
+                <div>
+                  <p className="font-display font-bold tracking-[0.12em] text-base sm:text-lg uppercase text-white">
+                    EXPLORE <span className="text-gold-light">GOLANKA</span>
+                  </p>
+                  <p className="text-xs text-gold-light font-medium mt-0.5">
+                    Your Sri Lanka, Your Journey
+                  </p>
+                  <p className="text-[11px] text-white/50 mt-1">{DATA.brand.domain}</p>
+                </div>
+              </div>
               <p className="mt-4 text-white/55 text-sm max-w-sm leading-relaxed">
                 {DATA.brand.sub}. Crafted by local experts who love sharing their island with the world.
               </p>
@@ -4224,7 +4272,7 @@
             </div>
           </div>
           <div className="pt-8 flex flex-col sm:flex-row justify-between gap-3 text-xs text-white/40">
-            <p>© {new Date().getFullYear()} GoLanka Travels. All rights reserved.</p>
+            <p>© {new Date().getFullYear()} Explore GoLanka. All rights reserved.</p>
             <p>Made with ♥ in Sri Lanka</p>
           </div>
         </div>

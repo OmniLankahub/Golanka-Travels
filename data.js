@@ -5,11 +5,11 @@
 
 window.GOLANKA_DATA = {
   brand: {
-    name: "GoLanka Travels",
+    name: "Explore GoLanka",
     domain: "exploregolanka.com",
     website: "https://exploregolanka.com",
-    tagline: "Discover the Pearl of the Indian Ocean",
-    sub: "Premium Sri Lankan travel experiences · Private journeys · Authentic experiences",
+    tagline: "Your Sri Lanka, Your Journey",
+    sub: "Your Sri Lanka, Your Journey · Private Bespoke Journeys & Authentic Experiences",
     whatsapp: "+94712150561",
     email: "golanka.travel@outlook.com",
     instagram: "https://www.instagram.com/golanka_travel?avpt=amVpb3l2YjF6ZXBz&utm_source=qr",
