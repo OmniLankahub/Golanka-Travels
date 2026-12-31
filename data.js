@@ -26,7 +26,7 @@ window.GOLANKA_DATA = {
     EUR: { symbol: "€", rate: 1, lkrRate: 320 },
     GBP: { symbol: "£", rate: 0.85, lkrRate: 375 },
     AUD: { symbol: "A$", rate: 1.65, lkrRate: 192 },
-    INR: { symbol: "₹", rate: 90, lkrRate: 3.5 }
+    INR: { symbol: "₹", rate: 92, lkrRate: 3.47 }
   },
 
   // ---------------------------------------------------------------------------

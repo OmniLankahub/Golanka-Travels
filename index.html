@@ -78,7 +78,7 @@
       }
     };
   </script>
-  <link rel="stylesheet" href="./css/styles.css" />
+  <link rel="stylesheet" href="./css/styles.css?v=20261231b" />
 
   <script crossorigin src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
   <script crossorigin src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
@@ -88,12 +88,40 @@
 <body class="bg-forest text-white antialiased selection:bg-gold selection:text-ink">
   <div id="root"></div>
 
-  <script src="./js/data.js"></script>
-  <script src="./js/icons.js"></script>
+  <script src="./js/data.js?v=20261231b"></script>
+  <script src="./js/icons.js?v=20261231b"></script>
 
   <script type="text/babel">
     const { useState, useEffect, useMemo, useRef } = React;
     const DATA = window.GOLANKA_DATA;
+
+    const FALLBACK_CURRENCIES = {
+      USD: { symbol: "$", rate: 1.08, lkrRate: 295 },
+      EUR: { symbol: "€", rate: 1, lkrRate: 320 },
+      GBP: { symbol: "£", rate: 0.85, lkrRate: 375 },
+      AUD: { symbol: "A$", rate: 1.65, lkrRate: 192 },
+      INR: { symbol: "₹", rate: 92, lkrRate: 3.47 }
+    };
+
+    const getCurrencyInfo = (code) => {
+      const base = DATA?.currencies?.[code] || {};
+      const fb = FALLBACK_CURRENCIES[code] || FALLBACK_CURRENCIES.USD;
+      return {
+        symbol: base.symbol || fb.symbol,
+        rate: Number(base.rate) || fb.rate,
+        lkrRate: Number(base.lkrRate) || fb.lkrRate
+      };
+    };
+
+    const convertUsdToCurrency = (usdAmount, targetCode) => {
+      if (!usdAmount || targetCode === "USD") return Math.round(usdAmount || 0);
+      const usdInfo = getCurrencyInfo("USD");
+      const targetInfo = getCurrencyInfo(targetCode);
+      return Math.round((usdAmount * usdInfo.lkrRate) / targetInfo.lkrRate);
+    };
+
+    const formatCurrencyCodeAmount = (amount, code) =>
+      `${code} ${Math.round(amount).toLocaleString(code === "INR" ? "en-IN" : "en-US")}`;
 
     const calcRoadKm = (a, b) => {
       if (!a?.lat || !b?.lat) return 90;
@@ -1528,22 +1556,19 @@
 
       // Combined tour transport & guide calculation (shown ONLY inside PDF when <= 3 pax)
       const totalLkr = (legStats.totalKm * 130) + (dossier.totalNights * 5000);
-      const usdPrice = Math.round(totalLkr / (DATA.currencies.USD?.lkrRate || 295));
-      const localCurrencyInfo = DATA.currencies[currency] || DATA.currencies.USD;
-      const localPrice = Math.round(totalLkr / (localCurrencyInfo?.lkrRate || 295));
-      const usdPriceLabel = `USD ${usdPrice.toLocaleString("en-US")}`;
+      const usdCurrencyInfo = getCurrencyInfo("USD");
+      const localCurrencyInfo = getCurrencyInfo(currency);
+      const usdPrice = Math.round(totalLkr / usdCurrencyInfo.lkrRate);
+      const localPrice = Math.round(totalLkr / localCurrencyInfo.lkrRate);
+      const usdPriceLabel = formatCurrencyCodeAmount(usdPrice, "USD");
       const localPriceLabel =
-        currency !== "USD"
-          ? `${currency} ${localPrice.toLocaleString(currency === "INR" ? "en-IN" : "en-US")}`
-          : "";
+        currency !== "USD" ? formatCurrencyCodeAmount(localPrice, currency) : "";
       const safeGuestCount = Math.max(1, totalPax);
       const usdPerPerson = Math.round(usdPrice / safeGuestCount);
       const localPerPerson = Math.round(localPrice / safeGuestCount);
-      const usdPerPersonLabel = `USD ${usdPerPerson.toLocaleString("en-US")}`;
+      const usdPerPersonLabel = formatCurrencyCodeAmount(usdPerPerson, "USD");
       const localPerPersonLabel =
-        currency !== "USD"
-          ? `${currency} ${localPerPerson.toLocaleString(currency === "INR" ? "en-IN" : "en-US")}`
-          : "";
+        currency !== "USD" ? formatCurrencyCodeAmount(localPerPerson, currency) : "";
       const hotelTierCopy =
         tier === "Suggest best for me"
           ? "3-star boutique to 5-star luxury hotels available."
@@ -2393,7 +2418,9 @@
                               </p>
                               <p className="text-[10px] text-ink/60 mt-0.5">
                                 {effectiveRateUsd > 0
-                                  ? `Guide BB: ~USD ${effectiveRateUsd}/nt (~USD ${effectiveRateUsd * s.nights} total) · Quoted separately before booking`
+                                  ? currency !== "USD"
+                                    ? `Guide BB: ~USD ${effectiveRateUsd}/nt (${formatCurrencyCodeAmount(convertUsdToCurrency(effectiveRateUsd, currency), currency)}) · ~USD ${effectiveRateUsd * s.nights} (${formatCurrencyCodeAmount(convertUsdToCurrency(effectiveRateUsd * s.nights, currency), currency)}) total · Quoted separately before booking`
+                                    : `Guide BB: ~USD ${effectiveRateUsd}/nt (~USD ${effectiveRateUsd * s.nights} total) · Quoted separately before booking`
                                   : "Quoted separately before booking"}
                               </p>
                             </div>
@@ -3624,7 +3651,9 @@
                                           <option value="">Let GoLanka suggest best hotel</option>
                                           {info.hotels.map((h) => (
                                             <option key={h.name} value={h.name}>
-                                              {h.name} ({h.tier} · From ~USD {h.bbUsd}/nt BB)
+                                              {h.name} ({h.tier} · {currency !== "USD"
+                                                ? `From ~USD ${h.bbUsd} / ${formatCurrencyCodeAmount(convertUsdToCurrency(h.bbUsd, currency), currency)}/nt BB`
+                                                : `From ~USD ${h.bbUsd}/nt BB`})
                                             </option>
                                           ))}
                                           <option value="__custom__">＋ Add any other hotel (custom)...</option>
@@ -3689,7 +3718,9 @@
                                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink/60 leading-snug">
                                     <span>
                                       {displayedRateUsd > 0
-                                        ? `Est. BB Guide: From ~USD ${displayedRateUsd}/night (~USD ${displayedRateUsd * s.nights} for ${s.nights} ${s.nights === 1 ? "nt" : "nts"}) · Quoted separately before booking.`
+                                        ? currency !== "USD"
+                                          ? `Est. BB Guide: From ~USD ${displayedRateUsd}/night (${formatCurrencyCodeAmount(convertUsdToCurrency(displayedRateUsd, currency), currency)}) · ~USD ${displayedRateUsd * s.nights} (${formatCurrencyCodeAmount(convertUsdToCurrency(displayedRateUsd * s.nights, currency), currency)}) for ${s.nights} ${s.nights === 1 ? "nt" : "nts"} · Quoted separately before booking.`
+                                          : `Est. BB Guide: From ~USD ${displayedRateUsd}/night (~USD ${displayedRateUsd * s.nights} for ${s.nights} ${s.nights === 1 ? "nt" : "nts"}) · Quoted separately before booking.`
                                         : hasCatalogHotels
                                           ? "Click Booking.com / Agoda to check live date rates · Hotel prices quoted separately before booking."
                                           : "Enter any hotel & live date rate · Hotel prices quoted separately before booking."}
@@ -4935,7 +4966,7 @@
       };
 
       const fmt = (eur) => {
-        const c = DATA.currencies[currency];
+        const c = getCurrencyInfo(currency);
         const locale = currency === "INR" ? "en-IN" : "en-GB";
         return `${c.symbol}${Math.round(eur * c.rate).toLocaleString(locale)}`;
       };
