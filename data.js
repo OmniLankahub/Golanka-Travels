@@ -674,6 +674,16 @@ window.GOLANKA_DATA = {
         { id: "bentota", nights: 2 },
         { id: "colombo", nights: 1 }
       ]
+    },
+    {
+      id: "ramayana-6",
+      label: "6-Day Ramayana Trail",
+      stops: [
+        { id: "kandy", nights: 1 },
+        { id: "nuwara-eliya", nights: 2 },
+        { id: "ella", nights: 1 },
+        { id: "colombo", nights: 1 }
+      ]
     }
   ],
 
@@ -843,13 +853,34 @@ window.GOLANKA_DATA = {
       ]
     },
     {
+      id: "ramayana-6",
+      title: "GoLanka 6-Day Ramayana Trail",
+      days: 6,
+      nights: 5,
+      price: 780,
+      badge: "Ramayana & Veg Friendly",
+      defaultTier: "3★ Boutique",
+      stops: ["Katunayake", "Munneswaram", "Kandy", "Nuwara Eliya (Seetha Amman)", "Ella (Ravana Falls)", "Colombo", "Katunayake"],
+      plannerStops: [
+        { id: "kandy", nights: 1 },
+        { id: "nuwara-eliya", nights: 2 },
+        { id: "ella", nights: 1 },
+        { id: "colombo", nights: 1 }
+      ],
+      includes: [
+        "Private air-conditioned car & friendly chauffeur",
+        "Seetha Amman Temple, Ashoka Vatika & Ravana Falls",
+        "Munneswaram, Ramboda Hanuman & Divurumpola stops",
+        "Pure-Veg, Jain & authentic Indian dining stops"
+      ]
+    },
+    {
       id: "private-driver",
       title: "GoLanka Private Driver Tour",
       days: 6,
       nights: 5,
       price: 490,
       badge: "100% Flexible",
-      isWideSpotlight: true,
       defaultTier: "Suggest best for me",
       stops: ["Katunayake", "Your Custom Cities", "Sigiriya", "Kandy", "Galle", "Colombo", "Katunayake"],
       plannerStops: [
@@ -866,6 +897,48 @@ window.GOLANKA_DATA = {
       ]
     }
   ],
+
+  indiaGuide: {
+    badge: "For Indian Travellers · INR & Veg Friendly",
+    title: "Seamless Sri Lanka holidays from India",
+    subtitle: "Just a 1.5 to 3.5 hr flight from Chennai, Bengaluru, Mumbai & New Delhi — enjoy private chauffeur comfort, pure-veg & Jain dining support, and Ramayana Trail touring.",
+    highlights: [
+      {
+        title: "Pure-Veg, Jain & Indian Dining",
+        text: "Your chauffeur knows trusted pure-vegetarian, Jain-friendly and South/North Indian restaurants across Kandy, Nuwara Eliya, Ella, Galle & Colombo."
+      },
+      {
+        title: "Ramayana Heritage Stops",
+        text: "Visit Seetha Amman Temple, Hakgala Ashoka Vatika, Ramboda Bhakta Hanuman Temple, Divurumpola, Munneswaram & Ravana Falls comfortably."
+      },
+      {
+        title: "Short Direct Flights & Visa Help",
+        text: "1.5 hr from Chennai/Bengaluru or ~3.5 hr from Mumbai/Delhi. We share step-by-step Sri Lanka ETA guidance before departure."
+      },
+      {
+        title: "INR (₹) Quotes & Easy Booking",
+        text: "View transport estimates in ₹ INR or $ USD with a custom itinerary PDF and fast WhatsApp confirmation."
+      }
+    ],
+    faqs: [
+      {
+        q: "How do Indian passport holders apply for a Sri Lanka Visa / ETA?",
+        a: "Indian travellers obtain an Electronic Travel Authorization (ETA) online via the official Sri Lanka Immigration portal (eta.gov.lk) before flying, or follow the latest Indian entry updates which we share directly on WhatsApp."
+      },
+      {
+        q: "Can we find pure vegetarian or Jain food on tour?",
+        a: "Yes. Major cities including Colombo, Kandy, Nuwara Eliya, Galle and Negombo have popular pure-vegetarian & Indian kitchens, and we also coordinate veg/Jain meal requests with your hotels."
+      },
+      {
+        q: "Are prices available in INR (₹) and how do we confirm?",
+        a: "Switch the top menu currency to ₹ INR anytime. Your Custom Trip Planner calculates a fixed private chauffeur quote, and hotels or extras are confirmed transparently via WhatsApp before booking."
+      },
+      {
+        q: "Can you customize the Ramayana Trail with leisure or honeymoon stops?",
+        a: "Yes — click 'Build Ramayana Trail PDF' or open Plan Trip to combine Seetha Amman & Nuwara Eliya with Sigiriya, Yala safari, Bentota or Galle Fort in one route."
+      }
+    ]
+  },
 
   travellerTypes: [
     {
